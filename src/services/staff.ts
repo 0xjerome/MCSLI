@@ -115,6 +115,27 @@ export async function listPayments(f: { status?: PaymentStatus | 'review' } = {}
 export async function reviewPayment(paymentId: string, decision: 'confirmed' | 'rejected' | 'under_review', note?: string): Promise<void> {
   must(await sb().rpc('review_payment', { p_payment_id: paymentId, p_decision: decision, p_note: note ?? null }));
 }
+export async function recordConfirmedPayment(input: {
+  enrollmentId: string;
+  purpose: 'registration' | 'tuition';
+  installmentNumber: number | null;
+  methodId: string;
+  amount: number;
+  reference: string;
+  note?: string;
+}): Promise<void> {
+  must(
+    await sb().rpc('admin_record_confirmed_payment', {
+      p_enrollment_id: input.enrollmentId,
+      p_purpose: input.purpose,
+      p_installment_number: input.installmentNumber,
+      p_method_id: input.methodId,
+      p_amount: input.amount,
+      p_reference: input.reference,
+      p_note: input.note ?? null,
+    }),
+  );
+}
 export async function listPaymentsFor(enrollmentId: string): Promise<Payment[]> {
   return must(await sb().from('payments').select('*').eq('enrollment_id', enrollmentId).order('submitted_at', { ascending: false })) as Payment[];
 }

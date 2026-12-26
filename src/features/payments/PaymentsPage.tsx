@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Smartphone, Upload, Receipt, Copy, Check, Info } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
@@ -7,6 +8,7 @@ import { formatUGX, formatDate, cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
 import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
+import { isAwaitingPayment } from '@/domain/access';
 import { listPaymentMethods, listMyPayments, submitPayment, uploadPaymentProof, validateUpload, proofUrl } from '@/services/payments';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -45,6 +47,8 @@ export default function PaymentsPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const { enrollment, isLoading } = useMyEnrollment();
+  const location = useLocation();
+  const redirectedForPayment = Boolean((location.state as { paymentRequired?: boolean } | null)?.paymentRequired);
   const methods = useQuery({ queryKey: ['payment-methods'], queryFn: listPaymentMethods });
   const payments = useQuery({ queryKey: ['my-payments', enrollment?.id], queryFn: () => listMyPayments(enrollment!.id), enabled: Boolean(enrollment) });
   const [itemKey, setItemKey] = useState<string | null>(null);
@@ -121,6 +125,21 @@ export default function PaymentsPage() {
   return (
     <>
       <PageHeader eyebrow="Payments" title="Fees & payments" description={`${enrollment.course.title} · ${enrollment.plan_type === 'full' ? 'Paying in full' : `${enrollment.installments.length} installments`} · Fees fixed at enrollment.`} />
+
+      {(redirectedForPayment || isAwaitingPayment(enrollment.status)) && (
+        <Alert tone="warning" title="Pay before you can open the course" className="mb-6">
+          <p>
+            Course pages, lessons, practice, quizzes, assessments, exams and your certificate stay closed until MCSLI confirms your
+            registration fee ({formatUGX(Number(enrollment.registration_fee), enrollment.currency)}) and the tuition due before Month 1
+            ({enrollment.plan_type === 'full' ? 'full tuition' : 'first installment'}{' '}
+            {formatUGX(Number(enrollment.installments[0]?.amount ?? enrollment.tuition_amount), enrollment.currency)}).
+          </p>
+          <p className="mt-2">
+            Pay with one of the channels below, then submit the amount and transaction reference. An administrator confirms every payment
+            manually, usually within one working day. Payments, Help, Discussion, notifications and your profile stay available while you wait.
+          </p>
+        </Alert>
+      )}
 
       {/* Fee schedule */}
       <Card padding="none">
