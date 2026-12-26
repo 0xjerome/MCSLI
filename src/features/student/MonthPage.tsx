@@ -1,8 +1,9 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Circle, PlayCircle, ListChecks, Hand, ClipboardCheck, Clock } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listModulesWithLessons, listLessonProgress, listQuizzes, listQuizAttempts, listPracticeItems } from '@/services/student';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Skeleton, ErrorState, Breadcrumb, EmptyState } from '@/components/ui/Misc';
@@ -28,7 +29,7 @@ export default function MonthPage() {
   usePageMeta({ title: month ? month.title : 'Month', noIndex: true });
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Month" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
   if (!month) return <ErrorState title="Month not found" description="This month does not belong to your course." />;
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle, ChevronDown, Download, ExternalLink, ListChecks } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { getLesson, listModulesWithLessons, listLessonProgress, saveLessonProgress, listLessonResources, resolveMediaUrl } from '@/services/student';
 import { VideoPlayer } from '@/components/VideoPlayer';
 import { Skeleton, ErrorState, Breadcrumb } from '@/components/ui/Misc';
@@ -93,7 +94,7 @@ export default function LessonPage() {
   };
 
   if (isLoading || lesson.isLoading) return <Skeleton className="h-[60vh]" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Lesson" />;
   if (lesson.isError) return <ErrorState onRetry={() => lesson.refetch()} />;
   if (!lesson.data) {
     // Either it does not exist or RLS hid it because the month is locked. Explain the lock if we can.

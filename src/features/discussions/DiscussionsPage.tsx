@@ -10,7 +10,7 @@ import { useMyEnrollment, useCourseMap } from '@/features/student/useEnrollment'
 import { listThreads, createThread } from '@/services/community';
 import { listAllCourses, listMonths, listCohorts } from '@/services/staff';
 import { PageHeader } from '@/app/layouts/Shell';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Textarea, Select, Checkbox } from '@/components/ui/Field';
 import { EmptyState, Skeleton, ErrorState, Alert, Avatar } from '@/components/ui/Misc';
@@ -58,7 +58,16 @@ export default function DiscussionsPage() {
   };
 
   if (!staff && enrLoading) return <Skeleton className="h-96" />;
-  if (!staff && !enrollment) return <EmptyState icon={<MessageSquare className="h-6 w-6" />} title="Enroll to join discussions" description="Course discussions open once you are enrolled." />;
+  if (!staff && !enrollment) {
+    return (
+      <EmptyState
+        icon={<MessageSquare className="h-6 w-6" />}
+        title="Enroll to join discussions"
+        description="Course discussions open once you are enrolled. You can still apply to an open cohort or finish enrollment from Home."
+        action={<ButtonLink to="/app/onboarding">Continue enrollment</ButtonLink>}
+      />
+    );
+  }
 
   return (
     <>

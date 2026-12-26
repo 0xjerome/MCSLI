@@ -1,8 +1,9 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Clock, ArrowRight } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listExams, listMyExamAttempts } from '@/services/student';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Skeleton, ErrorState, EmptyState } from '@/components/ui/Misc';
@@ -27,7 +28,7 @@ export default function ExamsPage() {
   usePageMeta({ title: 'Examinations', noIndex: true });
 
   if (isLoading || exams.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Exams" />;
   if (exams.isError) return <ErrorState onRetry={() => exams.refetch()} />;
 
   const list = exams.data ?? [];

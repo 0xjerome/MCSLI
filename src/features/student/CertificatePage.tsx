@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Award, Download, ExternalLink, CheckCircle2, Circle } from 'lucide-react';
 import { usePageMeta, SITE_URL } from '@/lib/seo';
 import { friendlyError, getSupabase } from '@/lib/supabase';
 import { useMyEnrollment } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listMyCertificates, getCertificateEligibility } from '@/services/student';
 import { buildCertificatePdf, downloadBytes, type CertificateSettings } from '@/features/certificates/certificatePdf';
 import { PageHeader } from '@/app/layouts/Shell';
@@ -31,7 +32,7 @@ export default function CertificatePage() {
   usePageMeta({ title: 'Certificate', noIndex: true });
 
   if (isLoading || certs.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Certificate" />;
   if (certs.isError) return <ErrorState onRetry={() => certs.refetch()} />;
 
   const download = async (c: Certificate) => {

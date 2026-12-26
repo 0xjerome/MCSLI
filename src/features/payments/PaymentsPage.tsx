@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Smartphone, Upload, Receipt, Copy, Check, Info } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
@@ -7,6 +6,7 @@ import { friendlyError } from '@/lib/supabase';
 import { formatUGX, formatDate, cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
+import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
 import { listPaymentMethods, listMyPayments, submitPayment, uploadPaymentProof, validateUpload, proofUrl } from '@/services/payments';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -77,7 +77,7 @@ export default function PaymentsPage() {
   };
 
   if (isLoading || methods.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Payments" />;
   if (methods.isError) return <ErrorState onRetry={() => methods.refetch()} />;
 
   const enabledMethods = (methods.data ?? []).filter((m) => m.is_enabled);

@@ -1,8 +1,9 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ListChecks, Sparkles } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listQuizzes, listQuizAttempts } from '@/services/student';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Skeleton, ErrorState, EmptyState } from '@/components/ui/Misc';
@@ -18,7 +19,7 @@ export default function QuizzesPage() {
   usePageMeta({ title: 'Quizzes', noIndex: true });
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Quizzes" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   const byMonth = (map.data ?? []).filter((m) => m.access.allowed);

@@ -1,7 +1,8 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Lock, CheckCircle2, ChevronRight } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Skeleton, ErrorState } from '@/components/ui/Misc';
 import { ProgressBar } from '@/components/ui/Progress';
@@ -17,7 +18,7 @@ export default function CoursePage() {
   usePageMeta({ title: enrollment?.course.title ?? 'My course', noIndex: true });
 
   if (isLoading || (enrollment && map.isLoading)) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="My course" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   return (
