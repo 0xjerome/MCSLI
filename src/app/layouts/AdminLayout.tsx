@@ -1,7 +1,10 @@
 import { LayoutDashboard, Users, UserCog, UserPlus, BookOpen, ClipboardList, ShieldCheck, CreditCard, ClipboardCheck, FileText, Award, MessageSquare, LifeBuoy, Globe, Settings, ScrollText, BrainCircuit } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { isAdmin } from '@/domain/roles';
+import type { UserRole } from '@/domain/types';
 
-const items: NavItem[] = [
+const adminItems: NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true, primary: true },
   { label: 'Students', to: '/admin/students', icon: Users, primary: true },
   { label: 'Staff', to: '/admin/staff', icon: UserPlus },
@@ -22,6 +25,11 @@ const items: NavItem[] = [
   { label: 'Audit log', to: '/admin/audit', icon: ScrollText },
 ];
 
+export function adminNavItems(role: UserRole | null | undefined): NavItem[] {
+  return isAdmin(role) ? adminItems : [];
+}
+
 export default function AdminLayout() {
-  return <Shell items={items} areaLabel="Admin" areaTone="admin" basePath="/admin" />;
+  const { role } = useAuth();
+  return <Shell items={adminNavItems(role)} areaLabel="Admin" areaTone="admin" basePath="/admin" />;
 }

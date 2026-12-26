@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@/components/ui/Toast';
 import type { PublicCohort } from '@/types/database';
+import { studentNavItems } from '@/app/layouts/AppLayout';
+import { trainerNavItems } from '@/app/layouts/TrainerLayout';
+import { adminNavItems } from '@/app/layouts/AdminLayout';
 
 vi.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -96,6 +99,21 @@ function renderApp(path: string) {
   );
 }
 
+describe('role and enrollment navigation', () => {
+  it('hides enrollment-gated student links until the student is enrolled', () => {
+    expect(studentNavItems(false).map((i) => i.label)).toEqual(['Enroll', 'Discussion', 'AI features', 'Help']);
+    expect(studentNavItems(true).map((i) => i.label)).toContain('My Course');
+    expect(studentNavItems(true).map((i) => i.label)).toContain('Payments');
+  });
+
+  it('shows trainer and admin links only to roles that can open those areas', () => {
+    expect(trainerNavItems('STUDENT')).toEqual([]);
+    expect(trainerNavItems('TRAINER').map((i) => i.to)).toContain('/trainer/students');
+    expect(adminNavItems('TRAINER')).toEqual([]);
+    expect(adminNavItems('ADMIN').map((i) => i.to)).toContain('/admin/payments');
+  });
+});
+
 describe('unenrolled student gating', () => {
   beforeEach(() => {
     listPublishedCourses.mockReset();
@@ -104,25 +122,26 @@ describe('unenrolled student gating', () => {
     listMyCohortApplications.mockResolvedValue([]);
   });
 
-  it('explains that My Course is locked instead of bouncing away', async () => {
+  it('guards direct access to My Course and points the student back to enrollment', async () => {
     render(
       <MemoryRouter>
         <EnrollmentRequired title="My course" />
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'My course' })).toBeInTheDocument();
-    expect(screen.getByText(/enroll in a course to unlock/i)).toBeInTheDocument();
+    expect(screen.getByText(/enroll in a course to continue/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /continue enrollment/i })).toHaveAttribute('href', '/app/onboarding');
   });
 
-  it('shows locked sidebar items and keeps Help available', async () => {
+  it('omits gated sidebar items and keeps Help available', async () => {
     listPublishedCourses.mockResolvedValue([]);
     listPublicCohorts.mockResolvedValue([cohort10]);
     renderApp('/app/course');
     expect(await screen.findByRole('heading', { name: 'My course' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /my course\. enroll in a course to unlock/i }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/app/help');
-    expect(screen.getAllByRole('link', { name: 'Home' }).every((el) => el.getAttribute('href') === '/app/onboarding')).toBe(true);
+    expect(screen.queryByRole('link', { name: 'My Course' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Practice' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Help' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Enroll' }).every((el) => el.getAttribute('href') === '/app/onboarding')).toBe(true);
   });
 
   it('lists open cohorts when no course is published', async () => {
