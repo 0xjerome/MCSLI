@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, RotateCcw, Trophy, Play, Shuffle, Sparkles } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useMyEnrollment } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { getQuiz, getQuizAttempt, listQuizAttempts, saveQuizAnswers, startQuizAttempt, submitQuizAttempt } from '@/services/student';
 import { QuestionRenderer } from '@/components/QuestionRenderer';
 import { Skeleton, ErrorState, Breadcrumb, Alert } from '@/components/ui/Misc';
@@ -80,7 +81,7 @@ export default function QuizPage() {
   }, [answers, attempt]);
 
   if (isLoading || quiz.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Quiz" />;
   if (quiz.isError) return <ErrorState onRetry={() => quiz.refetch()} />;
   if (!quiz.data) return <ErrorState title="Quiz not available" description="This quiz is locked or does not exist." />;
 

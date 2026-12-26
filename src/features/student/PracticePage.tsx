@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Camera, CameraOff, FlipHorizontal2, Sparkles, Hand } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listPracticeItems, resolveMediaUrl } from '@/services/student';
 import { VideoPlayer } from '@/components/VideoPlayer';
 import { PageHeader } from '@/app/layouts/Shell';
@@ -29,7 +29,7 @@ export default function PracticePage() {
   }, [items.data, selected]);
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Practice" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   return (

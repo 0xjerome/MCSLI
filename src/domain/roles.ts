@@ -28,6 +28,45 @@ export function homeRouteFor(role: UserRole | null | undefined): string {
   }
 }
 
+/** Same-origin path only. Rejects protocol-relative and absolute URLs. */
+export function safeInternalPath(from: string | null | undefined): string | null {
+  if (!from) return null;
+  if (!from.startsWith('/') || from.startsWith('//') || from.includes('\\')) return null;
+  return from;
+}
+
+function pathOnly(path: string): string {
+  return path.split(/[?#]/)[0] ?? path;
+}
+
+function isUnder(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/accept-invite']);
+
+/** Whether `role` is allowed to open this in-app path (UX check; the database still enforces access). */
+export function canRoleAccessPath(role: UserRole | null | undefined, path: string): boolean {
+  const safe = safeInternalPath(path);
+  if (!safe || !role) return false;
+  const pathname = pathOnly(safe);
+  if (AUTH_PATHS.has(pathname)) return false;
+  if (isUnder(pathname, '/admin')) return isAdmin(role);
+  if (isUnder(pathname, '/trainer')) return hasAtLeast(role, 'TRAINER');
+  if (isUnder(pathname, '/app')) return hasAtLeast(role, 'STUDENT');
+  return true;
+}
+
+/**
+ * Destination after a successful login. Honours a remembered `from` path only when
+ * the signed-in role may open it; otherwise sends the user to their own home.
+ */
+export function postLoginPath(role: UserRole | null | undefined, from?: string | null): string {
+  const safe = safeInternalPath(from);
+  if (safe && canRoleAccessPath(role, safe)) return safe;
+  return homeRouteFor(role);
+}
+
 /** Who may change whose role. Only SUPER_ADMIN may grant ADMIN/SUPER_ADMIN. */
 export function canAssignRole(actor: UserRole, target: UserRole): boolean {
   if (actor === 'SUPER_ADMIN') return true;

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, RotateCcw, Sparkles, Target } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { checkPracticeAnswer, getTopicProgress, listPracticeQuestions } from '@/services/student';
 import { QuestionRenderer } from '@/components/QuestionRenderer';
 import { PageHeader } from '@/app/layouts/Shell';
@@ -47,7 +48,7 @@ export default function PracticeQuizPage() {
   usePageMeta({ title: 'Practice mode', noIndex: true });
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Practice" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   const topics = Array.from(new Set((progress.data ?? []).map((t) => t.topic).filter((t) => t !== 'General'))).sort();

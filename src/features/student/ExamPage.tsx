@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Save, AlertTriangle } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useMyEnrollment } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { getExam, listExamQuestions, startExamAttempt, saveExamAnswers, submitExamAttempt, ExamTimeUpError, type ExamStart } from '@/services/student';
 import { QuestionRenderer } from '@/components/QuestionRenderer';
 import { Skeleton, ErrorState, Alert } from '@/components/ui/Misc';
@@ -104,7 +105,7 @@ export default function ExamPage() {
   }, [left, attempt, submitting, submit]);
 
   if (isLoading || exam.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Examination" />;
   if (exam.isError) return <ErrorState onRetry={() => exam.refetch()} />;
   if (!exam.data) return <ErrorState title="Examination not available" description="This examination is not open to you yet." />;
   const x = exam.data;

@@ -1,8 +1,8 @@
-import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardCheck, CalendarClock, MessageSquareText } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listMyAssessments, listMyAssessmentAttempts } from '@/services/student';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Skeleton, ErrorState, EmptyState, Alert } from '@/components/ui/Misc';
@@ -19,7 +19,7 @@ export default function AssessmentsPage() {
   usePageMeta({ title: 'Assessments', noIndex: true });
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Assessments" />;
   if (map.isError || scheduled.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   const upcoming = (scheduled.data ?? []).filter((a) => a.status === 'scheduled');

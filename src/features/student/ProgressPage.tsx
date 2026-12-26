@@ -1,8 +1,8 @@
-import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Circle, Lock, Flag, CreditCard, Award } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { useMyEnrollment, useCourseMap, summarise } from './useEnrollment';
+import { EnrollmentRequired } from './EnrollmentRequired';
 import { listQuizAttempts, listMyAssessmentAttempts, listMyExamAttempts, listExams } from '@/services/student';
 import { listMyPayments } from '@/services/payments';
 import { PageHeader } from '@/app/layouts/Shell';
@@ -25,7 +25,7 @@ export default function ProgressPage() {
   usePageMeta({ title: 'Progress', noIndex: true });
 
   if (isLoading || map.isLoading) return <Skeleton className="h-96" />;
-  if (!enrollment) return <Navigate to="/app/onboarding" replace />;
+  if (!enrollment) return <EnrollmentRequired title="Progress" />;
   if (map.isError) return <ErrorState onRetry={() => map.refetch()} />;
 
   const s = summarise(map.data);

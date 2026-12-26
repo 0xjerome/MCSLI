@@ -3,14 +3,15 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
-import { formatUGX } from '@/lib/utils';
+import { formatDate, formatUGX } from '@/lib/utils';
 import { friendlyError } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { listPublishedCourses } from '@/services/public';
+import { publicCohortsQuery } from '@/components/public/CurrentCohort';
 import { enrollInCourse, listEnrollableCohorts, listMyCohortApplications } from '@/services/student';
 import { useMyEnrollment, enrollmentKeys } from './useEnrollment';
 import { buildFeeSchedule, type CourseFeeConfig } from '@/domain/pricing';
-import { DELIVERY_MODE_LABEL } from '@/domain/cohorts';
+import { cohortStatusLabel, DELIVERY_MODE_LABEL } from '@/domain/cohorts';
 import type { PaymentPlanType } from '@/domain/types';
 import type { Course } from '@/types/database';
 import { PageHeader } from '@/app/layouts/Shell';
@@ -70,6 +71,7 @@ export default function OnboardingPage() {
   const toast = useToast();
   const { enrollment, isLoading } = useMyEnrollment();
   const courses = useQuery({ queryKey: ['public-courses'], queryFn: listPublishedCourses });
+  const cohorts = useQuery(publicCohortsQuery);
   const applications = useQuery({ queryKey: ['my-cohort-applications'], queryFn: listMyCohortApplications });
   const [courseId, setCourseId] = useState<string | null>(null);
   const [cohortId, setCohortId] = useState<string | null>(null);
@@ -80,10 +82,12 @@ export default function OnboardingPage() {
 
   if (isLoading) return <Skeleton className="h-64" />;
   if (enrollment) return <Navigate to="/app" replace />;
-  if (courses.isLoading) return <Skeleton className="h-64" />;
+  if (courses.isLoading || cohorts.isLoading) return <Skeleton className="h-64" />;
   if (courses.isError) return <ErrorState onRetry={() => courses.refetch()} />;
+  if (cohorts.isError) return <ErrorState onRetry={() => cohorts.refetch()} />;
 
   const list = courses.data ?? [];
+  const openCohorts = (cohorts.data ?? []).filter((c) => c.phase !== 'completed' && (c.applications === 'open' || c.applications === 'opening_soon'));
   const selected = list.find((c) => c.id === courseId) ?? (list.length === 1 ? list[0] : undefined);
   const nationality = profile?.nationality ?? 'ugandan';
   const schedule = selected && plan ? buildFeeSchedule(toConfig(selected), nationality, plan) : null;
@@ -111,16 +115,53 @@ export default function OnboardingPage() {
       <PageHeader eyebrow="Step 1 of 3" title="Enroll in a course" description={`You registered as a ${nationality === 'ugandan' ? 'Ugandan' : 'non-Ugandan'} student, so the fees below apply to you.`} />
       {accepted && (
         <Alert tone="success" className="mb-6" title={`You were accepted into ${accepted.cohort.name}`}>
-          Application {accepted.reference}. The cohort is pre-selected below – enroll and submit your payment to secure your place.
+          Application {accepted.reference}. {list.length === 0 ? 'The online course is not published yet, so enrollment will open here once MCSLI publishes it.' : 'The cohort is pre-selected below – enroll and submit your payment to secure your place.'}
         </Alert>
       )}
       {!accepted && pending && (
         <Alert tone="info" className="mb-6" title={`Your application for ${pending.cohort.name} is ${pending.status === 'waitlisted' ? 'on the waiting list' : 'being reviewed'}`}>
-          Reference {pending.reference}. You will be e-mailed the outcome. You can already enroll in the online course if you prefer not to wait.
+          Reference {pending.reference}. You will be e-mailed the outcome.{list.length > 0 ? ' You can already enroll in the online course if you prefer not to wait.' : ''}
         </Alert>
       )}
       {list.length === 0 ? (
-        <EmptyState title="No course is open for enrollment right now" description="MCSLI will open the next cohort soon. You will be notified by e-mail." action={<ButtonLink to="/cohorts" variant="outline">See cohorts</ButtonLink>} />
+        openCohorts.length > 0 ? (
+          <div className="space-y-6">
+            <Alert tone="info" title="Apply to join the next intake">
+              The online course is not open for self-enrollment yet. Apply to an open cohort below. After MCSLI accepts your application and publishes the course, you can enroll here and unlock My Course, Practice and the rest of the student area.
+            </Alert>
+            <div className="grid gap-4 md:grid-cols-2">
+              {openCohorts.map((c) => {
+                const status = cohortStatusLabel(c.phase, c.applications);
+                const open = c.applications === 'open';
+                return (
+                  <Card key={c.id}>
+                    <Badge tone={status.tone} size="sm">{status.label}</Badge>
+                    <h2 className="mt-3 text-lg font-semibold text-ink-900">{c.name}</h2>
+                    {c.course && <p className="mt-1 text-sm font-medium text-brand-700">{c.course.title}</p>}
+                    {c.tagline && <p className="mt-2 text-sm text-ink-600">{c.tagline}</p>}
+                    <p className="mt-3 text-sm text-ink-600">
+                      {DELIVERY_MODE_LABEL[c.delivery_mode]}
+                      {c.start_date ? ` · starts ${formatDate(c.start_date)}` : ''}
+                      {c.application_deadline ? ` · apply by ${formatDate(c.application_deadline)}` : ''}
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <ButtonLink to={`/cohorts/${c.slug}`} variant="outline" size="sm">
+                        View cohort
+                      </ButtonLink>
+                      {open && (
+                        <ButtonLink to={`/cohorts/${c.slug}/apply`} variant="accent" size="sm">
+                          Apply now
+                        </ButtonLink>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <EmptyState title="No course is open for enrollment right now" description="MCSLI will open the next cohort soon. You will be notified by e-mail." action={<ButtonLink to="/cohorts" variant="outline">See cohorts</ButtonLink>} />
+        )
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr,20rem]">
           <div className="space-y-6">

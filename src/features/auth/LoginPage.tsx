@@ -1,16 +1,17 @@
 import { useCaptcha } from '@/features/auth/Captcha';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { NotConfigured } from '@/app/guards';
+import { postLoginPath } from '@/domain/roles';
 import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Misc';
 
 export default function LoginPage() {
-  const { signIn, configured, resendVerification } = useAuth();
+  const { signIn, configured, resendVerification, session, role, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -20,11 +21,17 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [resent, setResent] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   usePageMeta({ title: 'Log in', noIndex: true });
   const captcha = useCaptcha();
+  const from = (location.state as { from?: string } | null)?.from;
+
+  useEffect(() => {
+    if (!signedIn || loading || !session || !role) return;
+    navigate(postLoginPath(role, from), { replace: true });
+  }, [signedIn, loading, session, role, from, navigate]);
 
   if (!configured) return <NotConfigured />;
-  const from = (location.state as { from?: string } | null)?.from;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,10 +44,8 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await signIn(email, password, captcha.token);
-      // When there is no remembered destination, stay on /login briefly and let
-      // RedirectIfAuthed route from the freshly loaded profile role. Hard-coding /app
-      // sends ADMIN/SUPER_ADMIN accounts to the student shell.
-      if (from) navigate(from, { replace: true });
+      // Wait for the profile role, then honour `from` only when that role may open it.
+      setSignedIn(true);
     } catch (err) {
       captcha.reset();
       const msg = friendlyError(err);

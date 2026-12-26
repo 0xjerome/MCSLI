@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { hasAtLeast, homeRouteFor } from '@/domain/roles';
+import { hasAtLeast, homeRouteFor, postLoginPath } from '@/domain/roles';
 import type { UserRole } from '@/domain/types';
 import { PageLoader, PermissionDenied, Alert } from '@/components/ui/Misc';
 import { ButtonLink } from '@/components/ui/Button';
@@ -51,9 +51,13 @@ export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exact
 /** Sends already-authenticated users away from the auth pages. */
 export function RedirectIfAuthed() {
   const { session, role, loading, configured } = useAuth();
+  const location = useLocation();
   if (!configured) return <Outlet />;
   if (loading) return <PageLoader />;
-  if (session && role) return <Navigate to={homeRouteFor(role)} replace />;
+  if (session && role) {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={postLoginPath(role, from)} replace />;
+  }
   return <Outlet />;
 }
 
