@@ -3,8 +3,8 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { hasAtLeast, homeRouteFor, postLoginPath } from '@/domain/roles';
 import { hasPaidCourseAccess, isAwaitingPayment } from '@/domain/access';
 import type { UserRole } from '@/domain/types';
-import { PageLoader, PermissionDenied, Alert } from '@/components/ui/Misc';
-import { ButtonLink } from '@/components/ui/Button';
+import { PageLoader, PermissionDenied, Alert, ErrorState } from '@/components/ui/Misc';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { StaffMfaGate } from '@/features/auth/Mfa';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
 import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
@@ -15,13 +15,28 @@ import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
  * the database enforces authorisation regardless of what the client renders.
  */
 export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exactRoles?: UserRole[] }) {
-  const { session, profile, loading, configured, role } = useAuth();
+  const { session, profile, loading, configured, role, profileError, refreshProfile, signOut } = useAuth();
   const location = useLocation();
 
   if (!configured) return <NotConfigured />;
   if (loading) return <PageLoader label="Checking your session" />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (!profile) return <PageLoader label="Loading your profile" />;
+  if (!profile) {
+    return (
+      <div className="container-x py-16">
+        <ErrorState
+          title="We could not load your profile"
+          description={profileError ?? 'Your account is signed in, but the MCSLI profile is missing. Try again, or contact MCSLI support.'}
+          onRetry={() => void refreshProfile()}
+        />
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
   if (profile.account_status === 'suspended') {
     return (
       <div className="container-x py-16">
@@ -57,10 +72,19 @@ export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exact
  * is not confirmed are sent to /app/payments. The database still enforces the same rule.
  */
 export function RequirePaidAccess() {
-  const { enrollment, isLoading } = useMyEnrollment();
+  const { enrollment, isLoading, error, refetch } = useMyEnrollment();
   const location = useLocation();
 
   if (isLoading) return <PageLoader label="Checking your enrollment" />;
+  if (error) {
+    return (
+      <ErrorState
+        title="We could not check your enrollment"
+        description="Course access depends on your enrollment and payment status. Try again in a moment."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
   if (!enrollment) return <EnrollmentRequired title="Course access" />;
   if (isAwaitingPayment(enrollment.status)) {
     return <Navigate to="/app/payments" replace state={{ from: location.pathname, paymentRequired: true }} />;

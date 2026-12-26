@@ -60,6 +60,10 @@ export default function CertificatePage() {
           <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-ink-500">Requirements</h2>
           {eligibility.isLoading ? (
             <Skeleton lines={4} className="mt-3" />
+          ) : eligibility.isError ? (
+            <div className="mt-3">
+              <ErrorState title="Could not load certificate requirements" onRetry={() => eligibility.refetch()} />
+            </div>
           ) : (
             <ul className="mt-3 space-y-2 text-sm">
               {requirements.length === 0 ? (

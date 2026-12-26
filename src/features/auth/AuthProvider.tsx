@@ -22,6 +22,8 @@ interface AuthState {
   role: UserRole | null;
   loading: boolean;
   configured: boolean;
+  /** Set when a session exists but the profile row could not be loaded. */
+  profileError: string | null;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<void>;
   signUp: (input: RegisterInput, captchaToken?: string) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
@@ -39,16 +41,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(isSupabaseConfigured ? undefined : null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) {
       setProfile(null);
+      setProfileError(null);
       return;
     }
     setProfileLoading(true);
     try {
-      const { data } = await getSupabase().from('profiles').select('*').eq('id', userId).maybeSingle();
-      setProfile((data as Profile | null) ?? null);
+      const { data, error } = await getSupabase().from('profiles').select('*').eq('id', userId).maybeSingle();
+      if (error) {
+        setProfile(null);
+        setProfileError('We could not load your MCSLI profile. Try again, or contact MCSLI support if this continues.');
+        return;
+      }
+      if (!data) {
+        setProfile(null);
+        setProfileError('Your account is signed in, but no MCSLI profile was found. Contact MCSLI support so we can finish setting up the account.');
+        return;
+      }
+      setProfile(data as Profile);
+      setProfileError(null);
     } finally {
       setProfileLoading(false);
     }
@@ -95,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await getSupabase().auth.signOut();
     setProfile(null);
+    setProfileError(null);
   }, []);
 
   const requestPasswordReset = useCallback(async (email: string, captchaToken?: string) => {
@@ -122,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: profile?.role ?? null,
       loading: session === undefined || (Boolean(session) && !profile && profileLoading),
       configured: isSupabaseConfigured,
+      profileError,
       signIn,
       signUp,
       signOut,
@@ -130,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendVerification,
       refreshProfile,
     }),
-    [session, profile, profileLoading, signIn, signUp, signOut, requestPasswordReset, updatePassword, resendVerification, refreshProfile],
+    [session, profile, profileLoading, profileError, signIn, signUp, signOut, requestPasswordReset, updatePassword, resendVerification, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

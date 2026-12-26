@@ -9,7 +9,14 @@ export const enrollmentKeys = {
 
 /** The student's current (most recent) enrollment, if any. */
 export function useMyEnrollment() {
-  const q = useQuery({ queryKey: enrollmentKeys.list, queryFn: listMyEnrollments });
+  const q = useQuery({
+    queryKey: enrollmentKeys.list,
+    queryFn: listMyEnrollments,
+    refetchOnWindowFocus: true,
+    // Payment confirmation happens on the admin side. Keep checking while Month 1 is unpaid
+    // so the student is not stuck behind a stale pending_payment cache.
+    refetchInterval: (query) => (query.state.data?.[0]?.status === 'pending_payment' ? 15_000 : false),
+  });
   const enrollment: EnrollmentWithCourse | null = q.data?.[0] ?? null;
   return { enrollment, enrollments: q.data ?? [], isLoading: q.isLoading, error: q.error, refetch: q.refetch };
 }

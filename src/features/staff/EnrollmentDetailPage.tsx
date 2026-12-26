@@ -42,6 +42,7 @@ export default function EnrollmentDetailPage() {
   const [scheduleFor, setScheduleFor] = useState<{ id: string; number: number } | null>(null);
   const [recordFor, setRecordFor] = useState<AssessmentRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [recordPurpose, setRecordPurpose] = useState<'registration' | 'tuition'>('registration');
   usePageMeta({ title: enr.data?.student?.full_name ?? 'Student', noIndex: true });
 
   const refreshAll = () => Promise.all([map.refetch(), assessments.refetch(), attempts.refetch(), overrides.refetch(), eligibility.refetch(), enr.refetch(), qc.invalidateQueries({ queryKey: ['assessments'] })]);
@@ -265,7 +266,13 @@ export default function EnrollmentDetailPage() {
                     await Promise.all([payments.refetch(), enr.refetch(), map.refetch()]);
                     (ev.target as HTMLFormElement).reset();
                   } catch (err) {
-                    toast.error('Could not record payment', friendlyError(err));
+                    const code = (err as { code?: string } | null)?.code;
+                    toast.error(
+                      'Could not record payment',
+                      code === 'PGRST202' || code === '42883'
+                        ? 'Recording a confirmed payment needs the latest database update. Confirm a student-submitted payment from Admin → Payments, or ask MCSLI to apply the paid course access migration.'
+                        : friendlyError(err),
+                    );
                   } finally {
                     setBusy(false);
                   }
@@ -273,15 +280,25 @@ export default function EnrollmentDetailPage() {
               >
                 <p className="text-sm font-semibold text-ink-900">Mark a payment as paid</p>
                 <p className="text-xs text-ink-500">Use this for cash, a bank transfer the student did not submit, or a scholarship. The payment is stored as confirmed and audited.</p>
-                <Select name="purpose" label="Purpose" defaultValue="registration" options={[{ value: 'registration', label: 'Registration fee' }, { value: 'tuition', label: 'Tuition' }]} />
-                {e.plan_type === 'installments' && (
+                {methods.isError && <Alert tone="danger">Could not load payment methods. Refresh the page and try again.</Alert>}
+                {!methods.isLoading && (methods.data ?? []).length === 0 && (
+                  <Alert tone="warning">No payment methods are configured yet. Add them in Admin → Settings before recording a payment.</Alert>
+                )}
+                <Select
+                  name="purpose"
+                  label="Purpose"
+                  value={recordPurpose}
+                  onChange={(ev) => setRecordPurpose(ev.target.value as 'registration' | 'tuition')}
+                  options={[{ value: 'registration', label: 'Registration fee' }, { value: 'tuition', label: 'Tuition' }]}
+                />
+                {e.plan_type === 'installments' && recordPurpose === 'tuition' && (
                   <Select name="installment" label="Tuition installment" defaultValue="1" options={e.installments.map((i) => ({ value: String(i.number), label: `Installment ${i.number}` }))} />
                 )}
                 <Select name="method_id" label="Method" required options={(methods.data ?? []).map((m) => ({ value: m.id, label: m.display_name }))} />
                 <Input name="amount" label={`Amount (${e.currency})`} type="number" min={1} required defaultValue={Number(e.registration_fee)} />
                 <Input name="reference" label="Reference" required minLength={3} placeholder="e.g. SCHOLARSHIP-2026 or cash receipt" />
                 <Textarea name="note" label="Note" optionalLabel rows={2} />
-                <Button type="submit" size="sm" loading={busy}>
+                <Button type="submit" size="sm" loading={busy} disabled={methods.isLoading || (methods.data ?? []).length === 0}>
                   Record as paid
                 </Button>
               </form>

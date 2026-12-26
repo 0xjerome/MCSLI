@@ -19,7 +19,7 @@ export default function TrainerStudentsPage() {
   const location = useLocation();
   const base = location.pathname.startsWith('/admin') ? '/admin/enrollments' : '/trainer/students';
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<EnrollmentStatus | ''>('active');
+  const [status, setStatus] = useState<EnrollmentStatus | ''>('');
   const [courseId, setCourseId] = useState('');
   const courses = useQuery({ queryKey: ['staff-courses'], queryFn: listAllCourses });
   const q = useQuery({ queryKey: ['enrollments', status, courseId, search], queryFn: () => listEnrollments({ status: status || undefined, courseId: courseId || undefined, search: search || undefined }) });
