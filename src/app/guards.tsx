@@ -1,10 +1,13 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { hasAtLeast, homeRouteFor, postLoginPath } from '@/domain/roles';
+import { hasPaidCourseAccess, isAwaitingPayment } from '@/domain/access';
 import type { UserRole } from '@/domain/types';
 import { PageLoader, PermissionDenied, Alert } from '@/components/ui/Misc';
 import { ButtonLink } from '@/components/ui/Button';
 import { StaffMfaGate } from '@/features/auth/Mfa';
+import { useMyEnrollment } from '@/features/student/useEnrollment';
+import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
 
 /**
  * Route guard. Redirects anonymous users to /login (remembering where they were going) and
@@ -43,6 +46,35 @@ export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exact
       <StaffMfaGate>
         <Outlet />
       </StaffMfaGate>
+    );
+  }
+  return <Outlet />;
+}
+
+/**
+ * Course pages, lessons, practice, quizzes, assessments, exams, progress and certificates.
+ * Unenrolled students see the enrollment prompt. Enrolled students whose Month 1 payment
+ * is not confirmed are sent to /app/payments. The database still enforces the same rule.
+ */
+export function RequirePaidAccess() {
+  const { enrollment, isLoading } = useMyEnrollment();
+  const location = useLocation();
+
+  if (isLoading) return <PageLoader label="Checking your enrollment" />;
+  if (!enrollment) return <EnrollmentRequired title="Course access" />;
+  if (isAwaitingPayment(enrollment.status)) {
+    return <Navigate to="/app/payments" replace state={{ from: location.pathname, paymentRequired: true }} />;
+  }
+  if (!hasPaidCourseAccess(enrollment.status)) {
+    return (
+      <div className="container-x py-16">
+        <Alert tone="warning" title="This enrollment is not active">
+          Course pages open after your enrollment is active. Contact MCSLI via Help if you need assistance.
+        </Alert>
+        <ButtonLink to="/app/help" variant="outline" className="mt-4">
+          Get help
+        </ButtonLink>
+      </div>
     );
   }
   return <Outlet />;

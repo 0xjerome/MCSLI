@@ -95,3 +95,9 @@ month N is accessible ⇔
 `fn_month_access(enrollment_id, month_number)` returns `{allowed, reasons[]}`
 and is used both by RLS (lessons/quizzes are unreadable when locked) and by the
 UI to explain *why* something is locked.
+
+Until Month 1 payment is confirmed the enrollment stays `pending_payment`. The
+student app then hides course links and sends `/app/course`, lessons, practice,
+quizzes, assessments, exams, progress and the certificate to `/app/payments`.
+Payments, Help, Discussion, notifications and profile stay available. Final exams
+are readable only when `fn_student_has_paid_course_access` is true.

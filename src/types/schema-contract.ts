@@ -126,7 +126,7 @@ export const schemaContract: {
 /** Every RPC the app calls must exist in the schema (a typo becomes a compile error). */
 type Fn = keyof Database['public']['Functions'];
 export const rpcContract: Fn[] = [
-  'get_my_course_map', 'enroll_in_course', 'submit_payment', 'review_payment', 'save_lesson_progress', 'submit_quiz_attempt',
+  'get_my_course_map', 'enroll_in_course', 'submit_payment', 'review_payment', 'admin_record_confirmed_payment', 'save_lesson_progress', 'submit_quiz_attempt',
   'schedule_assessment', 'record_assessment_result', 'override_month_unlock', 'revoke_month_override', 'start_exam_attempt',
   'save_exam_answers', 'submit_exam_attempt', 'grade_exam_attempt', 'release_exam_results', 'get_certificate_eligibility',
   'approve_enrollment_completion', 'issue_certificate', 'revoke_certificate', 'reissue_certificate', 'verify_certificate',

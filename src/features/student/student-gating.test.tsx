@@ -19,9 +19,11 @@ vi.mock('@/features/auth/AuthProvider', () => ({
   }),
 }));
 
+const useMyEnrollment = vi.fn(() => ({ enrollment: null, enrollments: [], isLoading: false, error: null, refetch: vi.fn() }));
+
 vi.mock('@/features/student/useEnrollment', () => ({
   enrollmentKeys: { list: ['my-enrollments'], map: (id: string) => ['course-map', id] },
-  useMyEnrollment: () => ({ enrollment: null, enrollments: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useMyEnrollment: () => useMyEnrollment(),
   useCourseMap: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
 }));
 
@@ -45,6 +47,7 @@ import CoursePage from './CoursePage';
 import OnboardingPage from './OnboardingPage';
 import AppLayout from '@/app/layouts/AppLayout';
 import { EnrollmentRequired } from './EnrollmentRequired';
+import { RequirePaidAccess } from '@/app/guards';
 
 const cohort10: PublicCohort = {
   id: 'c10',
@@ -106,6 +109,12 @@ describe('role and enrollment navigation', () => {
     expect(studentNavItems(true).map((i) => i.label)).toContain('Payments');
   });
 
+  it('hides paid-only student links until Month 1 payment is confirmed', () => {
+    expect(studentNavItems('unpaid').map((i) => i.label)).toEqual(['Payments', 'Discussion', 'AI features', 'Help']);
+    expect(studentNavItems('unpaid').map((i) => i.label)).not.toContain('My Course');
+    expect(studentNavItems('paid').map((i) => i.label)).toContain('My Course');
+  });
+
   it('shows trainer and admin links only to roles that can open those areas', () => {
     expect(trainerNavItems('STUDENT')).toEqual([]);
     expect(trainerNavItems('TRAINER').map((i) => i.to)).toContain('/trainer/students');
@@ -116,6 +125,7 @@ describe('role and enrollment navigation', () => {
 
 describe('unenrolled student gating', () => {
   beforeEach(() => {
+    useMyEnrollment.mockReturnValue({ enrollment: null, enrollments: [], isLoading: false, error: null, refetch: vi.fn() });
     listPublishedCourses.mockReset();
     listPublicCohorts.mockReset();
     listMyCohortApplications.mockReset();
@@ -152,5 +162,29 @@ describe('unenrolled student gating', () => {
     expect(screen.getByRole('heading', { name: /cohort 10/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /apply now/i })).toHaveAttribute('href', '/cohorts/cohort-10/apply');
     expect(screen.queryByText(/no course is open for enrollment right now/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('unpaid student gating', () => {
+  it('sends an enrolled student who has not paid to the payments page', async () => {
+    useMyEnrollment.mockReturnValue({
+      enrollment: { id: 'enr-1', status: 'pending_payment' } as never,
+      enrollments: [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={['/app/course']}>
+        <Routes>
+          <Route element={<RequirePaidAccess />}>
+            <Route path="/app/course" element={<p>course content</p>} />
+          </Route>
+          <Route path="/app/payments" element={<p>payments page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('payments page')).toBeInTheDocument();
+    expect(screen.queryByText('course content')).not.toBeInTheDocument();
   });
 });

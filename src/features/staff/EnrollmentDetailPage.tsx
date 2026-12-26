@@ -6,7 +6,7 @@ import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { isAdmin } from '@/domain/roles';
-import { getEnrollment, getCourseMapFor, listAssessmentsFor, listAssessmentAttemptsFor, listPaymentsFor, listOverridesFor, overrideMonth, revokeOverride, scheduleAssessment, setEnrollmentStatus, approveCompletion, certificateEligibility, issueCertificate, listQuizAttemptsFor } from '@/services/staff';
+import { getEnrollment, getCourseMapFor, listAssessmentsFor, listAssessmentAttemptsFor, listPaymentsFor, listOverridesFor, overrideMonth, revokeOverride, scheduleAssessment, setEnrollmentStatus, approveCompletion, certificateEligibility, issueCertificate, listQuizAttemptsFor, listAllPaymentMethods, recordConfirmedPayment } from '@/services/staff';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -37,6 +37,7 @@ export default function EnrollmentDetailPage() {
   const overrides = useQuery({ queryKey: ['overrides-for', enrollmentId], queryFn: () => listOverridesFor(enrollmentId), enabled: Boolean(enr.data) });
   const quizzes = useQuery({ queryKey: ['quiz-attempts-for', enrollmentId], queryFn: () => listQuizAttemptsFor(enrollmentId), enabled: Boolean(enr.data) });
   const eligibility = useQuery({ queryKey: ['eligibility', enrollmentId], queryFn: () => certificateEligibility(enrollmentId), enabled: Boolean(enr.data) });
+  const methods = useQuery({ queryKey: ['payment-methods-all'], queryFn: listAllPaymentMethods, enabled: admin });
   const [overrideFor, setOverrideFor] = useState<{ id: string; number: number } | null>(null);
   const [scheduleFor, setScheduleFor] = useState<{ id: string; number: number } | null>(null);
   const [recordFor, setRecordFor] = useState<AssessmentRow | null>(null);
@@ -242,6 +243,49 @@ export default function EnrollmentDetailPage() {
               ))}
               {(payments.data ?? []).length === 0 && <li className="text-ink-500">No payments submitted.</li>}
             </ul>
+            {admin && e.status !== 'withdrawn' && e.status !== 'suspended' && (
+              <form
+                className="mt-4 space-y-3 border-t border-ink-200 pt-4"
+                onSubmit={async (ev) => {
+                  ev.preventDefault();
+                  const fd = new FormData(ev.currentTarget);
+                  const purpose = String(fd.get('purpose')) as 'registration' | 'tuition';
+                  setBusy(true);
+                  try {
+                    await recordConfirmedPayment({
+                      enrollmentId: e.id,
+                      purpose,
+                      installmentNumber: purpose === 'tuition' && e.plan_type === 'installments' ? Number(fd.get('installment')) : null,
+                      methodId: String(fd.get('method_id')),
+                      amount: Number(fd.get('amount')),
+                      reference: String(fd.get('reference')),
+                      note: String(fd.get('note') || '') || undefined,
+                    });
+                    toast.success('Payment recorded as paid', 'The student has been notified. Month 1 opens once the registration fee and the tuition due before Month 1 are confirmed.');
+                    await Promise.all([payments.refetch(), enr.refetch(), map.refetch()]);
+                    (ev.target as HTMLFormElement).reset();
+                  } catch (err) {
+                    toast.error('Could not record payment', friendlyError(err));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <p className="text-sm font-semibold text-ink-900">Mark a payment as paid</p>
+                <p className="text-xs text-ink-500">Use this for cash, a bank transfer the student did not submit, or a scholarship. The payment is stored as confirmed and audited.</p>
+                <Select name="purpose" label="Purpose" defaultValue="registration" options={[{ value: 'registration', label: 'Registration fee' }, { value: 'tuition', label: 'Tuition' }]} />
+                {e.plan_type === 'installments' && (
+                  <Select name="installment" label="Tuition installment" defaultValue="1" options={e.installments.map((i) => ({ value: String(i.number), label: `Installment ${i.number}` }))} />
+                )}
+                <Select name="method_id" label="Method" required options={(methods.data ?? []).map((m) => ({ value: m.id, label: m.display_name }))} />
+                <Input name="amount" label={`Amount (${e.currency})`} type="number" min={1} required defaultValue={Number(e.registration_fee)} />
+                <Input name="reference" label="Reference" required minLength={3} placeholder="e.g. SCHOLARSHIP-2026 or cash receipt" />
+                <Textarea name="note" label="Note" optionalLabel rows={2} />
+                <Button type="submit" size="sm" loading={busy}>
+                  Record as paid
+                </Button>
+              </form>
+            )}
           </Card>
 
           <Card>

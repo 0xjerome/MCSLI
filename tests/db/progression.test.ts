@@ -258,6 +258,23 @@ describe('admin override', () => {
     expect(a.allowed).toBe(false);
     expect(codes(a)).toEqual(expect.arrayContaining(['registration_fee_unconfirmed', 'tuition_unconfirmed']));
   });
+
+  it('an unpaid student cannot read the final exam, and an admin can record a confirmed payment', async () => {
+    const unpaid = await createUser(client, 'exam.unpaid@example.test', { nationality: 'ugandan' });
+    const id = await enroll(unpaid, 'full');
+    const exams = await asUser(client, unpaid, async (q) => (await q(`select id from public.exams where id = $1`, [DEMO.finalExam])).rows);
+    expect(exams).toHaveLength(0);
+    expect(await expectDenied(asUser(client, unpaid, (q) => q(`select public.admin_record_confirmed_payment($1, 'registration', null, $2, 20000, 'CASH-1', null)`, [id, methodId])))).toMatch(/not authorised/);
+
+    await asUser(client, admin, (q) => q(`select public.admin_record_confirmed_payment($1, 'registration', null, $2, 20000, 'SCHOLARSHIP-REG', 'Scholarship registration')`, [id, methodId]));
+    expect((await client.query(`select status from public.enrollments where id = $1`, [id])).rows[0].status).toBe('pending_payment');
+    await asUser(client, admin, (q) => q(`select public.admin_record_confirmed_payment($1, 'tuition', 1, $2, 350000, 'SCHOLARSHIP-TUI', 'Scholarship tuition')`, [id, methodId]));
+    expect((await client.query(`select status from public.enrollments where id = $1`, [id])).rows[0].status).toBe('active');
+    const opened = await asUser(client, unpaid, async (q) => (await q(`select id from public.exams where id = $1`, [DEMO.finalExam])).rows);
+    expect(opened).toHaveLength(1);
+    const lessons = await asUser(client, unpaid, async (q) => (await q(`select id from public.lessons`)).rows);
+    expect(lessons.length).toBeGreaterThan(0);
+  });
 });
 
 describe('quizzes', () => {

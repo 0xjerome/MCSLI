@@ -3138,6 +3138,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_record_confirmed_payment: {
+        Args: {
+          p_amount: number
+          p_enrollment_id: string
+          p_installment_number: number
+          p_method_id: string
+          p_note?: string
+          p_purpose: Database["public"]["Enums"]["payment_purpose"]
+          p_reference: string
+        }
+        Returns: string
+      }
       admin_reveal_identity_number: {
         Args: { p_reason?: string; p_verification_id: string }
         Returns: string

@@ -143,6 +143,7 @@ Migrations live in `supabase/migrations/` and are ordered:
 | `0014_transactional_email_outbox.sql` | payment e-mail queue + dispatcher schedule |
 | `20260927090000_quiz_question_banks.sql` | randomized quiz question banks: question metadata/status/versioning, quiz blueprints, server-side selection, permanent attempt snapshots, autosave, practice mode, review/analytics/import RPCs, AI draft runs (see `docs/QUIZ_QUESTION_BANKS.md`) |
 | `20260927140000_cohorts_and_applications.sql` | cohorts as public content (dates, format, fees, deadline, provenance) + native cohort applications with configurable questions, references, e-mail confirmation, review workflow, enrollment linking, legacy import and cohort-scoped announcements (see `docs/COHORTS.md`) |
+| `20261226153000_paid_course_access.sql` | final exams require paid/active enrollment; admins can record a confirmed payment (cash or scholarship) |
 | `0015_pg_net_schema.sql` | pg_net moved to `extensions` |
 | `0016_advisor_views_and_anon_surface.sql` | definer views → checked functions; anonymous surface reduced to the public catalogue |
 
@@ -229,7 +230,10 @@ submit method, amount, payer name, reference, date and an optional private proof
 Statuses: `pending → under_review → confirmed | rejected`. Admins review in **Admin → Payments**;
 `review_payment()` writes an audit row, issues a receipt number, notifies the student, activates
 the enrollment when Month 1's financial requirement is met, and notifies when a later month is
-unlocked. No payment gateway is simulated; the schema (`payments.method_type`, `reference`,
+unlocked. Admins can also record a confirmed payment that the student did not submit
+(`admin_record_confirmed_payment`, cash or scholarship) from the enrollment page.
+Until Month 1 payment is confirmed, the student app hides course links and sends direct
+course URLs to `/app/payments`. No payment gateway is simulated; the schema (`payments.method_type`, `reference`,
 `reviewed_by`) is ready for an automated Mobile Money callback to call the same function.
 
 ## Course progression rules

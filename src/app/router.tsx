@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router-dom';
-import { RequireAuth, RedirectIfAuthed } from './guards';
+import { RequireAuth, RedirectIfAuthed, RequirePaidAccess } from './guards';
 import { PublicLayout } from './layouts/PublicLayout';
 import { PageLoader } from '@/components/ui/Misc';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -99,29 +99,34 @@ export const router = createBrowserRouter([
               </Suspense>
             ),
             children: [
-              { path: '/app', element: lazyPage(() => import('@/features/student/DashboardPage')) },
               { path: '/app/onboarding', element: lazyPage(() => import('@/features/student/OnboardingPage')) },
-              { path: '/app/course', element: lazyPage(() => import('@/features/student/CoursePage')) },
-              { path: '/app/course/:courseId', element: lazyPage(() => import('@/features/student/CoursePage')) },
-              { path: '/app/course/:courseId/month/:monthId', element: lazyPage(() => import('@/features/student/MonthPage')) },
-              { path: '/app/lessons/:lessonId', element: lazyPage(() => import('@/features/student/LessonPage')) },
-              { path: '/app/practice', element: lazyPage(() => import('@/features/student/PracticePage')) },
-              { path: '/app/practice/quiz', element: lazyPage(() => import('@/features/student/PracticeQuizPage')) },
-              { path: '/app/quizzes', element: lazyPage(() => import('@/features/student/QuizzesPage')) },
-              { path: '/app/quizzes/:quizId', element: lazyPage(() => import('@/features/student/QuizPage')) },
-              { path: '/app/assessments', element: lazyPage(() => import('@/features/student/AssessmentsPage')) },
-              { path: '/app/exams', element: lazyPage(() => import('@/features/student/ExamsPage')) },
-              { path: '/app/exams/:examId', element: lazyPage(() => import('@/features/student/ExamPage')) },
               { path: '/app/discussions', element: lazyPage(() => import('@/features/discussions/DiscussionsPage')) },
               { path: '/app/discussions/:threadId', element: lazyPage(() => import('@/features/discussions/ThreadPage')) },
-              { path: '/app/progress', element: lazyPage(() => import('@/features/student/ProgressPage')) },
               { path: '/app/payments', element: lazyPage(() => import('@/features/payments/PaymentsPage')) },
-              { path: '/app/certificate', element: lazyPage(() => import('@/features/student/CertificatePage')) },
               { path: '/app/help', element: lazyPage(() => import('@/features/support/HelpPage')) },
               { path: '/app/help/:ticketId', element: lazyPage(() => import('@/features/support/TicketPage')) },
               { path: '/app/notifications', element: lazyPage(() => import('@/features/notifications/NotificationsPage')) },
               { path: '/app/profile', element: lazyPage(() => import('@/features/student/ProfilePage')) },
               { path: '/app/ai', element: lazyPage(() => import('@/features/student/AiComingSoonPage')) },
+              {
+                element: <RequirePaidAccess />,
+                children: [
+                  { path: '/app', element: lazyPage(() => import('@/features/student/DashboardPage')) },
+                  { path: '/app/course', element: lazyPage(() => import('@/features/student/CoursePage')) },
+                  { path: '/app/course/:courseId', element: lazyPage(() => import('@/features/student/CoursePage')) },
+                  { path: '/app/course/:courseId/month/:monthId', element: lazyPage(() => import('@/features/student/MonthPage')) },
+                  { path: '/app/lessons/:lessonId', element: lazyPage(() => import('@/features/student/LessonPage')) },
+                  { path: '/app/practice', element: lazyPage(() => import('@/features/student/PracticePage')) },
+                  { path: '/app/practice/quiz', element: lazyPage(() => import('@/features/student/PracticeQuizPage')) },
+                  { path: '/app/quizzes', element: lazyPage(() => import('@/features/student/QuizzesPage')) },
+                  { path: '/app/quizzes/:quizId', element: lazyPage(() => import('@/features/student/QuizPage')) },
+                  { path: '/app/assessments', element: lazyPage(() => import('@/features/student/AssessmentsPage')) },
+                  { path: '/app/exams', element: lazyPage(() => import('@/features/student/ExamsPage')) },
+                  { path: '/app/exams/:examId', element: lazyPage(() => import('@/features/student/ExamPage')) },
+                  { path: '/app/progress', element: lazyPage(() => import('@/features/student/ProgressPage')) },
+                  { path: '/app/certificate', element: lazyPage(() => import('@/features/student/CertificatePage')) },
+                ],
+              },
             ],
           },
         ],

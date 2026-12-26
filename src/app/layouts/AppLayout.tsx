@@ -1,6 +1,7 @@
 import { Home, BookOpen, Hand, ClipboardCheck, MessageSquare, TrendingUp, CreditCard, LifeBuoy, Award, FileText, Sparkles, ClipboardList } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
+import { hasPaidCourseAccess } from '@/domain/access';
 
 const enrolledItems: NavItem[] = [
   { label: 'Home', to: '/app', icon: Home, end: true, primary: true },
@@ -24,14 +25,28 @@ const unenrolledItems: NavItem[] = [
   { label: 'Help', to: '/app/help', icon: LifeBuoy, primary: true },
 ];
 
-export function studentNavItems(enrolled: boolean): NavItem[] {
-  return enrolled ? enrolledItems : unenrolledItems;
+/** Enrolled, but Month 1 payment is not confirmed: course items stay hidden. */
+const unpaidItems: NavItem[] = [
+  { label: 'Payments', to: '/app/payments', icon: CreditCard, end: true, primary: true },
+  { label: 'Discussion', to: '/app/discussions', icon: MessageSquare, primary: true },
+  { label: 'AI features', to: '/app/ai', icon: Sparkles },
+  { label: 'Help', to: '/app/help', icon: LifeBuoy, primary: true },
+];
+
+export type StudentNavState = 'unenrolled' | 'unpaid' | 'paid';
+
+export function studentNavItems(state: StudentNavState | boolean): NavItem[] {
+  // Boolean kept so older tests that pass enrolled/unenrolled still type-check.
+  if (state === true || state === 'paid') return enrolledItems;
+  if (state === 'unpaid') return unpaidItems;
+  return unenrolledItems;
 }
 
 export default function AppLayout() {
   const { enrollment, isLoading } = useMyEnrollment();
-  // Hide enrollment-gated links until we know the student is enrolled.
-  const enrolled = !isLoading && Boolean(enrollment);
-  const items = studentNavItems(enrolled);
-  return <Shell items={items} areaLabel="Student" areaTone="student" basePath="/app" homePath={enrolled ? '/app' : '/app/onboarding'} />;
+  // Hide gated links until we know the student is enrolled and paid for Month 1.
+  const state: StudentNavState = isLoading || !enrollment ? 'unenrolled' : hasPaidCourseAccess(enrollment.status) ? 'paid' : 'unpaid';
+  const items = studentNavItems(state);
+  const homePath = state === 'paid' ? '/app' : state === 'unpaid' ? '/app/payments' : '/app/onboarding';
+  return <Shell items={items} areaLabel="Student" areaTone="student" basePath="/app" homePath={homePath} />;
 }
