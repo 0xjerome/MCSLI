@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck, CreditCard, ClipboardCheck, Unlock, Megaphone, FileText, Award, LifeBuoy, MessageSquare, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { listNotifications, markNotificationsRead } from '@/services/community';
+import { enrollmentKeys } from '@/features/student/useEnrollment';
 import { PageHeader } from '@/app/layouts/Shell';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, Skeleton, ErrorState } from '@/components/ui/Misc';
@@ -51,6 +52,11 @@ export default function NotificationsPage() {
     await qc.invalidateQueries({ queryKey: ['notifications'] });
     await qc.invalidateQueries({ queryKey: ['unread-count'] });
   };
+  const refreshAccess = async (type: NotificationType) => {
+    if (type === 'payment_confirmed' || type === 'month_unlocked') {
+      await qc.invalidateQueries({ queryKey: enrollmentKeys.list });
+    }
+  };
 
   const unread = (q.data ?? []).filter((n) => !n.read_at).length;
 
@@ -84,7 +90,14 @@ export default function NotificationsPage() {
             return (
               <li key={n.id}>
                 {n.link ? (
-                  <Link to={n.link} onClick={() => !n.read_at && markOne(n.id)} className={cn('flex gap-3 px-4 py-3 hover:bg-ink-50', !n.read_at && 'bg-brand-50/30')}>
+                  <Link
+                    to={n.link}
+                    onClick={() => {
+                      void refreshAccess(n.type);
+                      if (!n.read_at) void markOne(n.id);
+                    }}
+                    className={cn('flex gap-3 px-4 py-3 hover:bg-ink-50', !n.read_at && 'bg-brand-50/30')}
+                  >
                     {inner}
                   </Link>
                 ) : (

@@ -10,6 +10,7 @@ import { listPublishedCourses } from '@/services/public';
 import { publicCohortsQuery } from '@/components/public/CurrentCohort';
 import { enrollInCourse, listEnrollableCohorts, listMyCohortApplications } from '@/services/student';
 import { useMyEnrollment, enrollmentKeys } from './useEnrollment';
+import { isAwaitingPayment } from '@/domain/access';
 import { buildFeeSchedule, type CourseFeeConfig } from '@/domain/pricing';
 import { cohortStatusLabel, DELIVERY_MODE_LABEL } from '@/domain/cohorts';
 import type { PaymentPlanType } from '@/domain/types';
@@ -81,10 +82,11 @@ export default function OnboardingPage() {
   usePageMeta({ title: 'Enroll', noIndex: true });
 
   if (isLoading) return <Skeleton className="h-64" />;
-  if (enrollment) return <Navigate to="/app" replace />;
-  if (courses.isLoading || cohorts.isLoading) return <Skeleton className="h-64" />;
+  if (enrollment) return <Navigate to={isAwaitingPayment(enrollment.status) ? '/app/payments' : '/app'} replace />;
+  if (courses.isLoading || cohorts.isLoading || applications.isLoading) return <Skeleton className="h-64" />;
   if (courses.isError) return <ErrorState onRetry={() => courses.refetch()} />;
   if (cohorts.isError) return <ErrorState onRetry={() => cohorts.refetch()} />;
+  if (applications.isError) return <ErrorState onRetry={() => applications.refetch()} />;
 
   const list = courses.data ?? [];
   const openCohorts = (cohorts.data ?? []).filter((c) => c.phase !== 'completed' && (c.applications === 'open' || c.applications === 'opening_soon'));

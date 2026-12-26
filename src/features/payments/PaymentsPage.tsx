@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Smartphone, Upload, Receipt, Copy, Check, Info } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
@@ -46,8 +46,9 @@ export default function PaymentsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
-  const { enrollment, isLoading } = useMyEnrollment();
+  const { enrollment, isLoading, error: enrollmentError, refetch: refetchEnrollment } = useMyEnrollment();
   const location = useLocation();
+  const navigate = useNavigate();
   const redirectedForPayment = Boolean((location.state as { paymentRequired?: boolean } | null)?.paymentRequired);
   const methods = useQuery({ queryKey: ['payment-methods'], queryFn: listPaymentMethods });
   const payments = useQuery({ queryKey: ['my-payments', enrollment?.id], queryFn: () => listMyPayments(enrollment!.id), enabled: Boolean(enrollment) });
@@ -81,8 +82,10 @@ export default function PaymentsPage() {
   };
 
   if (isLoading || methods.isLoading) return <Skeleton className="h-96" />;
+  if (enrollmentError) return <ErrorState title="Could not load your enrollment" onRetry={() => refetchEnrollment()} />;
   if (!enrollment) return <EnrollmentRequired title="Payments" />;
   if (methods.isError) return <ErrorState onRetry={() => methods.refetch()} />;
+  if (payments.isError) return <ErrorState title="Could not load payment history" onRetry={() => payments.refetch()} />;
 
   const enabledMethods = (methods.data ?? []).filter((m) => m.is_enabled);
   const selectedItem = items.find((i) => i.key === itemKey) ?? items.find((i) => statusFor(i).status === 'unpaid' || statusFor(i).status === 'rejected') ?? null;
@@ -138,6 +141,18 @@ export default function PaymentsPage() {
             Pay with one of the channels below, then submit the amount and transaction reference. An administrator confirms every payment
             manually, usually within one working day. Payments, Help, Discussion, notifications and your profile stay available while you wait.
           </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={async () => {
+              const result = await refetchEnrollment();
+              if (result.data?.[0] && result.data[0].status !== 'pending_payment') navigate('/app', { replace: true });
+            }}
+          >
+            Check whether payment is confirmed
+          </Button>
         </Alert>
       )}
 

@@ -1,4 +1,4 @@
-import { Home, BookOpen, Hand, ClipboardCheck, MessageSquare, TrendingUp, CreditCard, LifeBuoy, Award, FileText, Sparkles, ClipboardList } from 'lucide-react';
+import { Home, BookOpen, Hand, ClipboardCheck, MessageSquare, TrendingUp, CreditCard, LifeBuoy, Award, FileText, Sparkles, ClipboardList, ListChecks } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
 import { hasPaidCourseAccess } from '@/domain/access';
@@ -7,6 +7,7 @@ const enrolledItems: NavItem[] = [
   { label: 'Home', to: '/app', icon: Home, end: true, primary: true },
   { label: 'My Course', to: '/app/course', icon: BookOpen, primary: true },
   { label: 'Practice', to: '/app/practice', icon: Hand, primary: true },
+  { label: 'Quizzes', to: '/app/quizzes', icon: ListChecks },
   { label: 'Assessments', to: '/app/assessments', icon: ClipboardCheck },
   { label: 'Exams', to: '/app/exams', icon: FileText },
   { label: 'Discussion', to: '/app/discussions', icon: MessageSquare },
@@ -43,9 +44,22 @@ export function studentNavItems(state: StudentNavState | boolean): NavItem[] {
 }
 
 export default function AppLayout() {
-  const { enrollment, isLoading } = useMyEnrollment();
+  const { enrollment, isLoading, error } = useMyEnrollment();
   // Hide gated links until we know the student is enrolled and paid for Month 1.
-  const state: StudentNavState = isLoading || !enrollment ? 'unenrolled' : hasPaidCourseAccess(enrollment.status) ? 'paid' : 'unpaid';
+  // A failed enrollment lookup must not look like "not enrolled".
+  const state: StudentNavState = isLoading
+    ? 'unenrolled'
+    : error
+      ? enrollment
+        ? hasPaidCourseAccess(enrollment.status)
+          ? 'paid'
+          : 'unpaid'
+        : 'unpaid'
+      : !enrollment
+        ? 'unenrolled'
+        : hasPaidCourseAccess(enrollment.status)
+          ? 'paid'
+          : 'unpaid';
   const items = studentNavItems(state);
   const homePath = state === 'paid' ? '/app' : state === 'unpaid' ? '/app/payments' : '/app/onboarding';
   return <Shell items={items} areaLabel="Student" areaTone="student" basePath="/app" homePath={homePath} />;

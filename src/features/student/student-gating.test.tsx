@@ -19,7 +19,7 @@ vi.mock('@/features/auth/AuthProvider', () => ({
   }),
 }));
 
-const useMyEnrollment = vi.fn(() => ({ enrollment: null, enrollments: [], isLoading: false, error: null, refetch: vi.fn() }));
+const useMyEnrollment = vi.fn(() => ({ enrollment: null as unknown, enrollments: [] as unknown[], isLoading: false, error: null as unknown, refetch: vi.fn() }));
 
 vi.mock('@/features/student/useEnrollment', () => ({
   enrollmentKeys: { list: ['my-enrollments'], map: (id: string) => ['course-map', id] },
@@ -113,6 +113,7 @@ describe('role and enrollment navigation', () => {
     expect(studentNavItems('unpaid').map((i) => i.label)).toEqual(['Payments', 'Discussion', 'AI features', 'Help']);
     expect(studentNavItems('unpaid').map((i) => i.label)).not.toContain('My Course');
     expect(studentNavItems('paid').map((i) => i.label)).toContain('My Course');
+    expect(studentNavItems('paid').map((i) => i.label)).toContain('Quizzes');
   });
 
   it('shows trainer and admin links only to roles that can open those areas', () => {
@@ -186,5 +187,26 @@ describe('unpaid student gating', () => {
     );
     expect(await screen.findByText('payments page')).toBeInTheDocument();
     expect(screen.queryByText('course content')).not.toBeInTheDocument();
+  });
+
+  it('shows a retry screen when the enrollment lookup fails instead of asking the student to enroll again', async () => {
+    useMyEnrollment.mockReturnValue({
+      enrollment: null,
+      enrollments: [],
+      isLoading: false,
+      error: new Error('network'),
+      refetch: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={['/app/course']}>
+        <Routes>
+          <Route element={<RequirePaidAccess />}>
+            <Route path="/app/course" element={<p>course content</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/could not check your enrollment/i)).toBeInTheDocument();
+    expect(screen.queryByText(/enroll in a course to continue/i)).not.toBeInTheDocument();
   });
 });
