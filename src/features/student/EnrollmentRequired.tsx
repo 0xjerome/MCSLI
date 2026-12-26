@@ -9,11 +9,11 @@ export function EnrollmentRequired({ title }: { title: string }) {
   usePageMeta({ title, noIndex: true });
   return (
     <>
-      <PageHeader eyebrow="Locked" title={title} description="This area opens after you enroll in a course." />
+      <PageHeader eyebrow="Enrollment" title={title} description="This area opens after you enroll in a course." />
       <EmptyState
         icon={<Lock className="h-6 w-6" />}
-        title="Enroll in a course to unlock"
-        description="My Course, Practice, Assessments, Exams, Progress, Payments and Certificate stay locked until you enroll. Discussion, Help, notifications and your profile stay available."
+        title="Enroll in a course to continue"
+        description="My Course, Practice, Assessments, Exams, Progress, Payments and Certificate open after you enroll. Discussion, Help, notifications and your profile stay available."
         action={
           <ButtonLink to="/app/onboarding" variant="primary">
             Continue enrollment

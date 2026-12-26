@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronDown, Lock, LogOut, Menu, MoreHorizontal, UserCircle2, X, type LucideIcon } from 'lucide-react';
+import { Bell, ChevronDown, LogOut, Menu, MoreHorizontal, UserCircle2, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { countUnread } from '@/services/community';
@@ -16,9 +16,6 @@ export interface NavItem {
   end?: boolean;
   /** Show in the mobile bottom bar (max 4). */
   primary?: boolean;
-  /** Visually locked; still navigable so the destination can explain how to unlock. */
-  locked?: boolean;
-  lockedHint?: string;
 }
 
 interface ShellProps {
@@ -26,6 +23,8 @@ interface ShellProps {
   areaLabel: string;
   areaTone?: 'student' | 'trainer' | 'admin';
   basePath: string;
+  /** Logo / home target. Defaults to `basePath`. */
+  homePath?: string;
   headerExtra?: ReactNode;
 }
 
@@ -33,7 +32,8 @@ interface ShellProps {
  * Authenticated application shell: sidebar on desktop, bottom bar + drawer on mobile.
  * Shared by the student, trainer and admin areas with different nav items.
  */
-export function Shell({ items, areaLabel, areaTone = 'student', basePath, headerExtra }: ShellProps) {
+export function Shell({ items, areaLabel, areaTone = 'student', basePath, homePath, headerExtra }: ShellProps) {
+  const home = homePath ?? basePath;
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -64,26 +64,16 @@ export function Shell({ items, areaLabel, areaTone = 'student', basePath, header
     navigate('/', { replace: true });
   };
 
-  const navLinkCls = ({ isActive }: { isActive: boolean }, locked?: boolean) =>
-    cn(
-      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-      isActive ? 'bg-brand-50 text-brand-700' : locked ? 'text-ink-400 hover:bg-ink-50 hover:text-ink-600' : 'text-ink-700 hover:bg-ink-100 hover:text-ink-900',
-    );
+  const navLinkCls = ({ isActive }: { isActive: boolean }) =>
+    cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-100 hover:text-ink-900');
 
   const NavList = () => (
     <ul className="space-y-0.5">
       {items.map((i) => (
-        <li key={`${i.label}-${i.to}`}>
-          <NavLink
-            to={i.to}
-            end={i.end}
-            title={i.locked ? i.lockedHint : undefined}
-            aria-label={i.locked && i.lockedHint ? `${i.label}. ${i.lockedHint}` : undefined}
-            className={(state) => navLinkCls(state, i.locked)}
-          >
+        <li key={i.to}>
+          <NavLink to={i.to} end={i.end} className={navLinkCls}>
             <i.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{i.label}</span>
-            {i.locked && <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            {i.label}
           </NavLink>
         </li>
       ))}
@@ -121,7 +111,7 @@ export function Shell({ items, areaLabel, areaTone = 'student', basePath, header
           <div className={cn('h-1', toneBar)} aria-hidden="true" />
           <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-2 lg:hidden">
-              <Link to={basePath} className="flex items-center gap-2" aria-label="Dashboard home">
+              <Link to={home} className="flex items-center gap-2" aria-label="Dashboard home">
                 <Logo className="h-8 w-8" />
                 <span className="font-display font-bold text-ink-900">MCSLI</span>
               </Link>
@@ -171,19 +161,10 @@ export function Shell({ items, areaLabel, areaTone = 'student', basePath, header
           <ul className="grid" style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}>
             {primary.map((i) => (
               <li key={i.to}>
-                <NavLink
-                  to={i.to}
-                  end={i.end}
-                  title={i.locked ? i.lockedHint : undefined}
-                  aria-label={i.locked && i.lockedHint ? `${i.label}. ${i.lockedHint}` : undefined}
-                  className={({ isActive }) => cn('flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium', isActive ? 'text-brand-700' : i.locked ? 'text-ink-400' : 'text-ink-500')}
-                >
+                <NavLink to={i.to} end={i.end} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium', isActive ? 'text-brand-700' : 'text-ink-500')}>
                   {({ isActive }) => (
                     <>
-                      <span className="relative">
-                        <i.icon className={cn('h-5 w-5', isActive && 'text-brand-600')} aria-hidden="true" />
-                        {i.locked && <Lock className="absolute -right-1.5 -top-1 h-3 w-3 text-ink-400" aria-hidden="true" />}
-                      </span>
+                      <i.icon className={cn('h-5 w-5', isActive && 'text-brand-600')} aria-hidden="true" />
                       {i.label}
                     </>
                   )}

@@ -127,7 +127,7 @@ export default function OnboardingPage() {
         openCohorts.length > 0 ? (
           <div className="space-y-6">
             <Alert tone="info" title="Apply to join the next intake">
-              The online course is not open for self-enrollment yet. Apply to an open cohort below. After MCSLI accepts your application and publishes the course, you can enroll here and unlock My Course, Practice and the rest of the student area.
+              The online course is not open for self-enrollment yet. Apply to an open cohort below. After MCSLI accepts your application and publishes the course, you can enroll here and open My Course, Practice and the rest of the student area.
             </Alert>
             <div className="grid gap-4 md:grid-cols-2">
               {openCohorts.map((c) => {

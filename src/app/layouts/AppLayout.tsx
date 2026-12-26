@@ -1,11 +1,8 @@
-import { Home, BookOpen, Hand, ClipboardCheck, MessageSquare, TrendingUp, CreditCard, LifeBuoy, Award, FileText, Sparkles } from 'lucide-react';
+import { Home, BookOpen, Hand, ClipboardCheck, MessageSquare, TrendingUp, CreditCard, LifeBuoy, Award, FileText, Sparkles, ClipboardList } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
 
-const GATED = new Set(['/app/course', '/app/practice', '/app/assessments', '/app/exams', '/app/progress', '/app/payments', '/app/certificate']);
-const LOCK_HINT = 'Enroll in a course to unlock';
-
-const baseItems: NavItem[] = [
+const enrolledItems: NavItem[] = [
   { label: 'Home', to: '/app', icon: Home, end: true, primary: true },
   { label: 'My Course', to: '/app/course', icon: BookOpen, primary: true },
   { label: 'Practice', to: '/app/practice', icon: Hand, primary: true },
@@ -19,14 +16,22 @@ const baseItems: NavItem[] = [
   { label: 'Help', to: '/app/help', icon: LifeBuoy },
 ];
 
+/** Pages an unenrolled student can open without being bounced or shown a gate. */
+const unenrolledItems: NavItem[] = [
+  { label: 'Enroll', to: '/app/onboarding', icon: ClipboardList, end: true, primary: true },
+  { label: 'Discussion', to: '/app/discussions', icon: MessageSquare, primary: true },
+  { label: 'AI features', to: '/app/ai', icon: Sparkles },
+  { label: 'Help', to: '/app/help', icon: LifeBuoy, primary: true },
+];
+
+export function studentNavItems(enrolled: boolean): NavItem[] {
+  return enrolled ? enrolledItems : unenrolledItems;
+}
+
 export default function AppLayout() {
   const { enrollment, isLoading } = useMyEnrollment();
-  const unenrolled = !isLoading && !enrollment;
-  const items = baseItems.map((item) => {
-    if (!unenrolled) return item;
-    if (item.to === '/app') return { ...item, to: '/app/onboarding' };
-    if (GATED.has(item.to)) return { ...item, locked: true, lockedHint: LOCK_HINT };
-    return item;
-  });
-  return <Shell items={items} areaLabel="Student" areaTone="student" basePath="/app" />;
+  // Hide enrollment-gated links until we know the student is enrolled.
+  const enrolled = !isLoading && Boolean(enrollment);
+  const items = studentNavItems(enrolled);
+  return <Shell items={items} areaLabel="Student" areaTone="student" basePath="/app" homePath={enrolled ? '/app' : '/app/onboarding'} />;
 }

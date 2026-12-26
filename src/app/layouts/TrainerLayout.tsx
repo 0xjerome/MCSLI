@@ -1,7 +1,10 @@
 import { LayoutDashboard, Users, ClipboardCheck, RotateCcw, ListChecks, FileText, MessageSquare } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { hasAtLeast } from '@/domain/roles';
+import type { UserRole } from '@/domain/types';
 
-const items: NavItem[] = [
+const trainerItems: NavItem[] = [
   { label: 'Dashboard', to: '/trainer', icon: LayoutDashboard, end: true, primary: true },
   { label: 'Students', to: '/trainer/students', icon: Users, primary: true },
   { label: 'Assessments', to: '/trainer/assessments', icon: ClipboardCheck, primary: true },
@@ -11,6 +14,11 @@ const items: NavItem[] = [
   { label: 'Discussions', to: '/trainer/discussions', icon: MessageSquare, primary: true },
 ];
 
+export function trainerNavItems(role: UserRole | null | undefined): NavItem[] {
+  return hasAtLeast(role, 'TRAINER') ? trainerItems : [];
+}
+
 export default function TrainerLayout() {
-  return <Shell items={items} areaLabel="Trainer" areaTone="trainer" basePath="/trainer" />;
+  const { role } = useAuth();
+  return <Shell items={trainerNavItems(role)} areaLabel="Trainer" areaTone="trainer" basePath="/trainer" />;
 }
