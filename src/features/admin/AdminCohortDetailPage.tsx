@@ -24,6 +24,8 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '@/components/ui/Misc';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import type { CohortApplication, CohortApplicationStatus, CohortQuestion, CohortQuestionType, CohortImportResult } from '@/types/database';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { isAdmin } from '@/domain/roles';
 
 type Tab = 'applications' | 'questions' | 'import' | 'settings';
 const STATUS_TONE: Record<CohortApplicationStatus, BadgeTone> = { draft: 'neutral', submitted: 'info', under_review: 'brand', accepted: 'success', waitlisted: 'warning', rejected: 'danger', withdrawn: 'neutral' };
@@ -37,9 +39,11 @@ export default function AdminCohortDetailPage() {
   const { cohortId = '' } = useParams();
   const qc = useQueryClient();
   const toast = useToast();
+  const { role } = useAuth();
+  const admin = isAdmin(role);
   const cohort = useQuery({ queryKey: ['admin-cohort', cohortId], queryFn: () => getCohortAdmin(cohortId) });
   const stats = useQuery({ queryKey: ['cohort-stats', cohortId], queryFn: () => getCohortStats(cohortId) });
-  const courses = useQuery({ queryKey: ['staff-courses'], queryFn: listAllCourses });
+  const courses = useQuery({ queryKey: ['staff-courses'], queryFn: listAllCourses, enabled: admin });
   const [tab, setTab] = useState<Tab>('applications');
   const [editing, setEditing] = useState(false);
   usePageMeta({ title: cohort.data?.name ?? 'Cohort', noIndex: true });
@@ -88,6 +92,7 @@ export default function AdminCohortDetailPage() {
           </span>
         }
         actions={
+          admin ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setEditing(true)} leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}>
               Edit
@@ -114,6 +119,7 @@ export default function AdminCohortDetailPage() {
               Send start reminder
             </Button>
           </div>
+          ) : undefined
         }
       />
 
@@ -130,10 +136,12 @@ export default function AdminCohortDetailPage() {
         ))}
       </dl>
 
-      <Tabs<Tab> aria-label="Cohort sections" value={tab} onChange={setTab} className="mt-6" tabs={[{ id: 'applications', label: 'Applications' }, { id: 'questions', label: 'Application questions' }, { id: 'import', label: 'Import (Google Forms)' }, { id: 'settings', label: 'Settings' }]} />
+      <Tabs<Tab> aria-label="Cohort sections" value={tab} onChange={setTab} className="mt-6" tabs={admin ? [{ id: 'applications', label: 'Applications' }, { id: 'questions', label: 'Application questions' }, { id: 'import', label: 'Import (Google Forms)' }, { id: 'settings', label: 'Settings' }] : [{ id: 'applications', label: 'Applications' }]} />
       <TabPanel id="applications" value={tab} className="mt-6">
         <ApplicationsTab cohortId={c.id} cohortName={c.name} onChanged={refresh} />
       </TabPanel>
+      {admin && (
+        <>
       <TabPanel id="questions" value={tab} className="mt-6">
         <QuestionsTab cohortId={c.id} />
       </TabPanel>
@@ -143,10 +151,14 @@ export default function AdminCohortDetailPage() {
       <TabPanel id="settings" value={tab} className="mt-6">
         {courses.data && <div className="card p-6"><CohortForm initial={c} courses={courses.data} onSaved={() => void act(async () => undefined, 'Cohort saved')} onCancel={() => setTab('applications')} /></div>}
       </TabPanel>
+        </>
+      )}
 
+      {admin && (
       <Dialog open={editing} onClose={() => setEditing(false)} title="Edit cohort" size="xl">
         {courses.data && <CohortForm initial={c} courses={courses.data} onSaved={() => { setEditing(false); void act(async () => undefined, 'Cohort saved'); }} onCancel={() => setEditing(false)} />}
       </Dialog>
+      )}
     </>
   );
 }

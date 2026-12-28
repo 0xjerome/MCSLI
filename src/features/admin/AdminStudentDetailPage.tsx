@@ -5,7 +5,7 @@ import { ArrowLeft, Ban, CheckCircle2 } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { canAssignRole } from '@/domain/roles';
+import { canAssignRole, isAdmin, roleLabel } from '@/domain/roles';
 import { getProfile, listEnrollmentsForUser, listIdentities, setUserRole, setAccountStatus, adminUpdateProfile, listCertificates, listAudit } from '@/services/staff';
 import { IdentityReviewCard } from './AdminIdentityPage';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -22,11 +22,12 @@ export default function AdminStudentDetailPage() {
   const { userId = '' } = useParams();
   const { role: myRole, user } = useAuth();
   const toast = useToast();
+  const admin = isAdmin(myRole);
   const profile = useQuery({ queryKey: ['profile', userId], queryFn: () => getProfile(userId) });
   const enrollments = useQuery({ queryKey: ['enrollments-for-user', userId], queryFn: () => listEnrollmentsForUser(userId) });
-  const identities = useQuery({ queryKey: ['identities-all'], queryFn: () => listIdentities() });
-  const certs = useQuery({ queryKey: ['certificates'], queryFn: listCertificates });
-  const audit = useQuery({ queryKey: ['audit', 'user', userId], queryFn: () => listAudit({ targetUserId: userId, pageSize: 20 }) });
+  const identities = useQuery({ queryKey: ['identities-all'], queryFn: () => listIdentities(), enabled: admin });
+  const certs = useQuery({ queryKey: ['certificates'], queryFn: listCertificates, enabled: admin });
+  const audit = useQuery({ queryKey: ['audit', 'user', userId], queryFn: () => listAudit({ targetUserId: userId, pageSize: 20 }), enabled: admin });
   const [saving, setSaving] = useState(false);
   usePageMeta({ title: profile.data?.full_name ?? 'Account', noIndex: true });
 
@@ -88,14 +89,14 @@ export default function AdminStudentDetailPage() {
             <h1 className="text-display-sm">{p.full_name}</h1>
             <p className="text-sm text-ink-600">{p.email} · joined {formatDate(p.created_at)}</p>
             <div className="mt-1 flex gap-2">
-              <Badge tone="brand" size="sm">{p.role}</Badge>
+              <Badge tone="brand" size="sm">{roleLabel(p.role)}</Badge>
               {p.account_status === 'active' ? <Badge tone="success" size="sm">Active</Badge> : <Badge tone="danger" size="sm">Suspended</Badge>}
             </div>
           </div>
         </div>
-        {!isSelf && (
+        {admin && !isSelf && (
           <div className="flex flex-wrap gap-2">
-            <Select label={<span className="sr-only">Role</span>} value={p.role} onChange={(e) => changeRole(e.target.value as UserRole)} wrapperClassName="w-44" options={(['STUDENT', 'TRAINER', 'ADMIN', 'SUPER_ADMIN'] as UserRole[]).map((r) => ({ value: r, label: r, disabled: !canAssignRole(myRole!, r) }))} />
+            <Select label={<span className="sr-only">Role</span>} value={p.role} onChange={(e) => changeRole(e.target.value as UserRole)} wrapperClassName="w-56" options={(['STUDENT', 'TRAINER', 'REGISTRAR', 'ADMIN', 'SUPER_ADMIN'] as UserRole[]).map((r) => ({ value: r, label: roleLabel(r), disabled: !canAssignRole(myRole!, r) }))} />
             <Button variant={p.account_status === 'active' ? 'danger' : 'primary'} onClick={toggleStatus} leftIcon={p.account_status === 'active' ? <Ban className="h-4 w-4" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}>
               {p.account_status === 'active' ? 'Suspend' : 'Reactivate'}
             </Button>
@@ -106,6 +107,7 @@ export default function AdminStudentDetailPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Profile" />
+          {admin ? (
           <form onSubmit={save} className="space-y-4">
             <Input name="full_name" label="Full name" defaultValue={p.full_name} required />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -117,14 +119,24 @@ export default function AdminStudentDetailPage() {
               Save
             </Button>
           </form>
+          ) : (
+            <DescriptionList
+              items={[
+                { label: 'Full name', value: p.full_name },
+                { label: 'Phone', value: p.phone ?? '—' },
+                { label: 'Country', value: p.country ?? '—' },
+                { label: 'Classification', value: p.nationality === 'ugandan' ? 'Ugandan' : 'International' },
+              ]}
+            />
+          )}
         </Card>
 
-        {identity ? <IdentityReviewCard row={identity} onChanged={() => identities.refetch()} /> : (
+        {admin && (identity ? <IdentityReviewCard row={identity} onChanged={() => identities.refetch()} /> : (
           <Card>
             <CardHeader title="Identity verification" />
             <EmptyState compact title="Not submitted" description="The student has not submitted identification yet." />
           </Card>
-        )}
+        ))}
 
         <Card>
           <CardHeader title="Enrollments" />
@@ -149,6 +161,7 @@ export default function AdminStudentDetailPage() {
           )}
         </Card>
 
+        {admin && (
         <Card>
           <CardHeader title="Certificates" />
           {(certs.data ?? []).filter((c) => c.user_id === p.id).length === 0 ? (
@@ -166,7 +179,9 @@ export default function AdminStudentDetailPage() {
             </ul>
           )}
         </Card>
+        )}
 
+        {admin && (
         <Card className="lg:col-span-2">
           <CardHeader title="Audit trail for this account" />
           {(audit.data?.rows ?? []).length === 0 ? (
@@ -175,6 +190,7 @@ export default function AdminStudentDetailPage() {
             <DescriptionList columns={1} items={(audit.data?.rows ?? []).map((a) => ({ label: formatDateTime(a.created_at), value: `${titleCase(a.action.replace('.', ': '))} — by ${a.actor?.full_name ?? 'system'}${a.metadata?.reason ? ` · ${String(a.metadata.reason)}` : ''}` }))} />
           )}
         </Card>
+        )}
       </div>
     </>
   );

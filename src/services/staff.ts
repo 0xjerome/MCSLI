@@ -634,7 +634,7 @@ export interface StaffInvitation {
   id: string;
   email: string;
   full_name: string;
-  role: 'ADMIN' | 'TRAINER';
+  role: 'ADMIN' | 'TRAINER' | 'REGISTRAR';
   status: 'pending' | 'accepted' | 'cancelled' | 'expired';
   invited_by: string;
   expires_at: string;
@@ -654,7 +654,7 @@ export interface InviteResult {
  * single-use token never reaches the browser: it is generated in the database and put only into
  * the e-mailed link.
  */
-export async function inviteStaff(input: { email: string; fullName: string; role: 'ADMIN' | 'TRAINER' }): Promise<InviteResult> {
+export async function inviteStaff(input: { email: string; fullName: string; role: 'ADMIN' | 'TRAINER' | 'REGISTRAR' }): Promise<InviteResult> {
   const res = await sb().functions.invoke('invite-staff', { body: { email: input.email.trim(), full_name: input.fullName.trim(), role: input.role } });
   if (res.error) {
     // FunctionsHttpError: surface the database's human-readable refusal when available
@@ -677,7 +677,7 @@ export async function cancelStaffInvitation(id: string): Promise<void> {
   must(await sb().rpc('cancel_staff_invitation', { p_invitation_id: id }));
 }
 export async function listStaffAccounts(): Promise<Profile[]> {
-  return must(await sb().from('profiles').select('*').in('role', ['SUPER_ADMIN', 'ADMIN', 'TRAINER']).order('role').order('full_name')) as Profile[];
+  return must(await sb().from('profiles').select('*').in('role', ['SUPER_ADMIN', 'ADMIN', 'REGISTRAR', 'TRAINER']).order('role').order('full_name')) as Profile[];
 }
 
 // ---------------------------------------------------------------------------
