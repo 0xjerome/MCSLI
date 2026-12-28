@@ -1,7 +1,7 @@
 import { LayoutDashboard, Users, UserCog, UserPlus, BookOpen, ClipboardList, ShieldCheck, CreditCard, ClipboardCheck, FileText, Award, MessageSquare, LifeBuoy, Globe, Settings, ScrollText, BrainCircuit } from 'lucide-react';
 import { Shell, type NavItem } from './Shell';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { isAdmin } from '@/domain/roles';
+import { canAccessAdminArea, canRoleAccessPath, isRegistrar } from '@/domain/roles';
 import type { UserRole } from '@/domain/types';
 
 const adminItems: NavItem[] = [
@@ -26,10 +26,19 @@ const adminItems: NavItem[] = [
 ];
 
 export function adminNavItems(role: UserRole | null | undefined): NavItem[] {
-  return isAdmin(role) ? adminItems : [];
+  if (!canAccessAdminArea(role)) return [];
+  return adminItems.filter((item) => canRoleAccessPath(role, item.to));
 }
 
 export default function AdminLayout() {
   const { role } = useAuth();
-  return <Shell items={adminNavItems(role)} areaLabel="Admin" areaTone="admin" basePath="/admin" />;
+  const registrar = isRegistrar(role);
+  return (
+    <Shell
+      items={adminNavItems(role)}
+      areaLabel={registrar ? 'Admissions & Finance' : 'Admin'}
+      areaTone="admin"
+      basePath="/admin"
+    />
+  );
 }

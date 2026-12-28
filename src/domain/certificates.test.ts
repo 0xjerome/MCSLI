@@ -33,8 +33,10 @@ describe('certificate eligibility', () => {
 describe('roles', () => {
   it('classifies staff and admins', () => {
     expect(isStaff('TRAINER')).toBe(true);
+    expect(isStaff('REGISTRAR')).toBe(true);
     expect(isStaff('STUDENT')).toBe(false);
     expect(isAdmin('TRAINER')).toBe(false);
+    expect(isAdmin('REGISTRAR')).toBe(false);
     expect(isAdmin('SUPER_ADMIN')).toBe(true);
     expect(hasAtLeast('ADMIN', 'TRAINER')).toBe(true);
     expect(hasAtLeast('TRAINER', 'ADMIN')).toBe(false);
@@ -47,6 +49,8 @@ describe('roles', () => {
   it('prevents privilege escalation when assigning roles', () => {
     expect(canAssignRole('ADMIN', 'ADMIN')).toBe(false);
     expect(canAssignRole('ADMIN', 'TRAINER')).toBe(true);
+    expect(canAssignRole('ADMIN', 'REGISTRAR')).toBe(true);
+    expect(canAssignRole('ADMIN', 'ADMIN')).toBe(false);
     expect(canAssignRole('SUPER_ADMIN', 'SUPER_ADMIN')).toBe(true);
     expect(canAssignRole('TRAINER', 'STUDENT')).toBe(false);
   });

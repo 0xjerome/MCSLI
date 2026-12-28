@@ -15,6 +15,8 @@ import { Input, Textarea, Select, Checkbox } from '@/components/ui/Field';
 import { Alert, EmptyState, ErrorState } from '@/components/ui/Misc';
 import { Badge } from '@/components/ui/Badge';
 import type { Cohort, CohortSource, Course } from '@/types/database';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { isAdmin } from '@/domain/roles';
 
 type Row = Awaited<ReturnType<typeof listCohortsAdmin>>[number];
 
@@ -147,21 +149,23 @@ export function CohortForm({ initial, courses, onSaved, onCancel }: { initial?: 
 
 export default function AdminCohortsPage() {
   const navigate = useNavigate();
+  const { role } = useAuth();
+  const admin = isAdmin(role);
   const cohorts = useQuery({ queryKey: ['admin-cohorts'], queryFn: listCohortsAdmin });
-  const courses = useQuery({ queryKey: ['staff-courses'], queryFn: listAllCourses });
+  const courses = useQuery({ queryKey: ['staff-courses'], queryFn: listAllCourses, enabled: admin });
   const [creating, setCreating] = useState(false);
   usePageMeta({ title: 'Cohorts', noIndex: true });
   if (cohorts.isError) return <ErrorState onRetry={() => cohorts.refetch()} />;
 
   return (
     <>
-      <PageHeader eyebrow="Intakes" title="Cohorts" description="A cohort is one intake of a course: its dates, learning format, fees, application questions and applicants. Publish a cohort to show it on mcsli.org." actions={<Button onClick={() => setCreating(true)} leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}>New cohort</Button>} />
+      <PageHeader eyebrow="Intakes" title="Cohorts" description={admin ? 'A cohort is one intake of a course: its dates, learning format, fees, application questions and applicants. Publish a cohort to show it on mcsli.org.' : 'Open a cohort to review applications and record decisions.'} actions={admin ? <Button onClick={() => setCreating(true)} leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}>New cohort</Button> : undefined} />
       <DataTable<Row>
         caption="Cohorts"
         rows={cohorts.data}
         loading={cohorts.isLoading}
         rowKey={(r) => r.id}
-        empty={<EmptyState title="No cohorts yet" description="Create the current intake first – then add its application questions and publish it." action={<Button onClick={() => setCreating(true)}>New cohort</Button>} />}
+        empty={<EmptyState title="No cohorts yet" description={admin ? 'Create the current intake first – then add its application questions and publish it.' : 'An administrator has not created a cohort yet.'} action={admin ? <Button onClick={() => setCreating(true)}>New cohort</Button> : undefined} />}
         onRowClick={(r) => navigate(`/admin/cohorts/${r.id}`)}
         columns={[
           { key: 'name', header: 'Cohort', primary: true, cell: (r) => (
@@ -176,9 +180,11 @@ export default function AdminCohortsPage() {
           { key: 'deadline', header: 'Deadline', hideOnMobile: true, cell: (r) => (r.application_deadline ? formatDate(r.application_deadline) : '—') },
         ]}
       />
+      {admin && (
       <Dialog open={creating} onClose={() => setCreating(false)} title="New cohort" size="xl">
         {courses.data && <CohortForm courses={courses.data} onSaved={(id) => { setCreating(false); void cohorts.refetch(); navigate(`/admin/cohorts/${id}`); }} onCancel={() => setCreating(false)} />}
       </Dialog>
+      )}
     </>
   );
 }

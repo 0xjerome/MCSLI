@@ -1,10 +1,10 @@
 // Supabase Edge Function: invite-staff
 //
-// Sends an MCSLI staff invitation (ADMIN or TRAINER).
+// Sends an MCSLI staff invitation (ADMIN, TRAINER or REGISTRAR).
 //
 //  1. The gateway requires a valid user JWT (verify_jwt = true).
 //  2. public.create_staff_invitation() runs AS THE CALLER: it enforces who may invite whom
-//     (SUPER_ADMIN → ADMIN/TRAINER, ADMIN → TRAINER), stores only a hash of the single-use token,
+//     (SUPER_ADMIN → ADMIN/TRAINER/REGISTRAR, ADMIN → TRAINER/REGISTRAR), stores only a hash of the single-use token,
 //     audits the invitation and returns the token to this function.
 //  3. The token is placed only in the e-mail link (<site>/accept-invite?token=…):
 //       – new address:      Supabase Auth "Invite user" e-mail (auth.admin.inviteUserByEmail)
@@ -18,7 +18,7 @@
 // browser origin that initiated the request so a stale custom-domain setting cannot break invites.
 // Optional: ALLOWED_ORIGINS (comma separated) to restrict CORS.
 //
-// Request:  POST { "email": "...", "full_name": "...", "role": "ADMIN" | "TRAINER" }
+// Request:  POST { "email": "...", "full_name": "...", "role": "ADMIN" | "TRAINER" | "REGISTRAR" }
 // Response: 200 { "invitation_id": "...", "email_sent": true }
 //           200 { "invitation_id": "...", "email_sent": false, "email_error": "<safe reason>" }
 //           400 invalid request · 401 not signed in · 403 not permitted · 409 already staff · 500 misconfigured
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
   }
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
-  const role = body.role === 'ADMIN' || body.role === 'TRAINER' ? body.role : null;
+  const role = body.role === 'ADMIN' || body.role === 'TRAINER' || body.role === 'REGISTRAR' ? body.role : null;
   if (!email || !fullName || !role) return json(req, { error: 'invalid request' }, 400);
 
   const asUser = createClient(url, anon, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });

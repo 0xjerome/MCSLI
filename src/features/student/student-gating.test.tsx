@@ -121,6 +121,10 @@ describe('role and enrollment navigation', () => {
     expect(trainerNavItems('TRAINER').map((i) => i.to)).toContain('/trainer/students');
     expect(adminNavItems('TRAINER')).toEqual([]);
     expect(adminNavItems('ADMIN').map((i) => i.to)).toContain('/admin/payments');
+    expect(adminNavItems('ADMIN').map((i) => i.to)).toContain('/admin/settings');
+    expect(adminNavItems('REGISTRAR').map((i) => i.to)).toEqual(['/admin', '/admin/students', '/admin/cohorts', '/admin/enrollments', '/admin/payments', '/admin/support']);
+    expect(adminNavItems('REGISTRAR').map((i) => i.to)).not.toContain('/admin/staff');
+    expect(adminNavItems('REGISTRAR').map((i) => i.to)).not.toContain('/admin/settings');
   });
 });
 

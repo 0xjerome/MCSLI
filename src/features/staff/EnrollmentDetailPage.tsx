@@ -5,7 +5,7 @@ import { ArrowLeft, Lock, Unlock, CheckCircle2, CalendarPlus, Award, ShieldCheck
 import { usePageMeta } from '@/lib/seo';
 import { friendlyError } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { isAdmin } from '@/domain/roles';
+import { isAdmin, isRegistrar } from '@/domain/roles';
 import { getEnrollment, getCourseMapFor, listAssessmentsFor, listAssessmentAttemptsFor, listPaymentsFor, listOverridesFor, overrideMonth, revokeOverride, scheduleAssessment, setEnrollmentStatus, approveCompletion, certificateEligibility, issueCertificate, listQuizAttemptsFor, listAllPaymentMethods, recordConfirmedPayment } from '@/services/staff';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +25,8 @@ export default function EnrollmentDetailPage() {
   const { enrollmentId = '' } = useParams();
   const { role } = useAuth();
   const admin = isAdmin(role);
+  const finance = admin || isRegistrar(role);
+  const canTeach = admin || role === 'TRAINER';
   const location = useLocation();
   const back = location.pathname.startsWith('/admin') ? '/admin/enrollments' : '/trainer/students';
   const qc = useQueryClient();
@@ -37,7 +39,7 @@ export default function EnrollmentDetailPage() {
   const overrides = useQuery({ queryKey: ['overrides-for', enrollmentId], queryFn: () => listOverridesFor(enrollmentId), enabled: Boolean(enr.data) });
   const quizzes = useQuery({ queryKey: ['quiz-attempts-for', enrollmentId], queryFn: () => listQuizAttemptsFor(enrollmentId), enabled: Boolean(enr.data) });
   const eligibility = useQuery({ queryKey: ['eligibility', enrollmentId], queryFn: () => certificateEligibility(enrollmentId), enabled: Boolean(enr.data) });
-  const methods = useQuery({ queryKey: ['payment-methods-all'], queryFn: listAllPaymentMethods, enabled: admin });
+  const methods = useQuery({ queryKey: ['payment-methods-all'], queryFn: listAllPaymentMethods, enabled: finance });
   const [overrideFor, setOverrideFor] = useState<{ id: string; number: number } | null>(null);
   const [scheduleFor, setScheduleFor] = useState<{ id: string; number: number } | null>(null);
   const [recordFor, setRecordFor] = useState<AssessmentRow | null>(null);
@@ -139,7 +141,7 @@ export default function EnrollmentDetailPage() {
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <EnrollmentStatusBadge status={e.status} />
-              {admin && (
+              {(admin || isRegistrar(role)) && (
                 <Link to={`/admin/students/${e.user_id}`} className="text-xs font-semibold text-brand-700 hover:underline">
                   Full student record
                 </Link>
@@ -180,12 +182,12 @@ export default function EnrollmentDetailPage() {
                       <ProgressBar value={m.quizzes_total ? Math.round((Number(m.quizzes_passed) / Number(m.quizzes_total)) * 100) : 0} label={`Quizzes ${m.quizzes_passed}/${m.quizzes_total}`} size="sm" tone="accent" />
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {m.requires_assessment && m.access.allowed && m.assessment_result !== 'pass' && !openAssessment && (
+                      {canTeach && m.requires_assessment && m.access.allowed && m.assessment_result !== 'pass' && !openAssessment && (
                         <Button size="sm" variant="outline" onClick={() => setScheduleFor({ id: m.id, number: m.month_number })} leftIcon={<CalendarPlus className="h-4 w-4" aria-hidden="true" />}>
                           Schedule assessment
                         </Button>
                       )}
-                      {openAssessment && (
+                      {canTeach && openAssessment && (
                         <Button size="sm" onClick={() => setRecordFor({ ...(openAssessment as unknown as AssessmentRow), enrollment: { id: e.id, user_id: e.user_id, course_id: e.course_id, status: e.status, student: e.student, course: { title: e.course.title } } })} leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}>
                           Record result {openAssessment.is_reassessment ? '(reassessment)' : ''}
                         </Button>
@@ -225,7 +227,7 @@ export default function EnrollmentDetailPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Payments" action={admin ? <Link to="/admin/payments" className="text-sm font-semibold text-brand-700 hover:underline">Review</Link> : undefined} />
+            <CardHeader title="Payments" action={finance ? <Link to="/admin/payments" className="text-sm font-semibold text-brand-700 hover:underline">Review</Link> : undefined} />
             <DescriptionList
               columns={1}
               items={[
@@ -244,7 +246,7 @@ export default function EnrollmentDetailPage() {
               ))}
               {(payments.data ?? []).length === 0 && <li className="text-ink-500">No payments submitted.</li>}
             </ul>
-            {admin && e.status !== 'withdrawn' && e.status !== 'suspended' && (
+            {finance && e.status !== 'withdrawn' && e.status !== 'suspended' && (
               <form
                 className="mt-4 space-y-3 border-t border-ink-200 pt-4"
                 onSubmit={async (ev) => {
@@ -305,6 +307,7 @@ export default function EnrollmentDetailPage() {
             )}
           </Card>
 
+          {canTeach && (
           <Card>
             <CardHeader title="Certificate" />
             {eligibility.data?.eligible ? (
@@ -330,6 +333,7 @@ export default function EnrollmentDetailPage() {
               </Button>
             )}
           </Card>
+          )}
         </div>
       </div>
 

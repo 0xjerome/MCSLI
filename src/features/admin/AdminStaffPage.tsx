@@ -14,19 +14,24 @@ import { EmptyState, ErrorState, Skeleton, Alert } from '@/components/ui/Misc';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/utils';
+import { roleLabel } from '@/domain/roles';
+import type { UserRole } from '@/domain/types';
 
 const statusTone: Record<StaffInvitation['status'], 'success' | 'warning' | 'neutral' | 'danger'> = { pending: 'warning', accepted: 'success', cancelled: 'neutral', expired: 'danger' };
 
 /**
- * Staff administration. SUPER_ADMIN invites administrators and trainers; ADMIN invites trainers.
- * Invitees receive a secure, single-use, expiring link and choose their own password – nobody else
- * ever sets or sees it. Roles become active only when the invited address accepts.
+ * Staff administration. SUPER_ADMIN invites administrators, trainers and admissions staff;
+ * ADMIN invites trainers and admissions staff. Invitees receive a secure, single-use, expiring
+ * link and choose their own password – nobody else ever sets or sees it. Roles become active
+ * only when the invited address accepts.
  */
 export default function AdminStaffPage() {
   usePageMeta({ title: 'Staff', noIndex: true });
   const toast = useToast();
   const { role, profile } = useAuth();
   const isSuper = role === 'SUPER_ADMIN';
+  const inviteRole = (value: FormDataEntryValue | null): 'ADMIN' | 'TRAINER' | 'REGISTRAR' =>
+    value === 'ADMIN' ? 'ADMIN' : value === 'REGISTRAR' ? 'REGISTRAR' : 'TRAINER';
   const staff = useQuery({ queryKey: ['staff-accounts'], queryFn: listStaffAccounts });
   const invitations = useQuery({ queryKey: ['staff-invitations'], queryFn: listStaffInvitations });
   const [inviting, setInviting] = useState(false);
@@ -39,7 +44,7 @@ export default function AdminStaffPage() {
     setBusy(true);
     setError('');
     try {
-      const r = await inviteStaff({ email: String(fd.get('email')), fullName: String(fd.get('full_name')), role: fd.get('role') === 'ADMIN' ? 'ADMIN' : 'TRAINER' });
+      const r = await inviteStaff({ email: String(fd.get('email')), fullName: String(fd.get('full_name')), role: inviteRole(fd.get('role')) });
       await invitations.refetch();
       setInviting(false);
       if (r.email_sent) toast.success('Invitation sent', 'The link is valid for 24 hours and can be used once.');
@@ -70,7 +75,7 @@ export default function AdminStaffPage() {
       <PageHeader
         eyebrow="People"
         title="Staff"
-        description={isSuper ? 'Invite administrators and trainers. Only a super administrator can invite or change administrators.' : 'Invite trainers. Administrator invitations are handled by the super administrator.'}
+        description={isSuper ? 'Invite administrators, admissions staff and trainers. Only a super administrator can invite or change administrators.' : 'Invite trainers and admissions & finance staff. Administrator invitations are handled by the super administrator.'}
         actions={
           <Button onClick={() => setInviting(true)} leftIcon={<MailPlus className="h-4 w-4" aria-hidden="true" />}>
             Invite staff
@@ -87,7 +92,7 @@ export default function AdminStaffPage() {
           ) : (
             <ul className="divide-y divide-ink-100">
               {(staff.data ?? []).map((s) => {
-                const canManage = s.id !== profile?.id && s.role !== 'SUPER_ADMIN' && (isSuper || s.role === 'TRAINER');
+                const canManage = s.id !== profile?.id && s.role !== 'SUPER_ADMIN' && (isSuper || s.role === 'TRAINER' || s.role === 'REGISTRAR');
                 return (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div>
@@ -98,7 +103,7 @@ export default function AdminStaffPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge size="sm" tone={s.role === 'SUPER_ADMIN' ? 'brand' : s.role === 'ADMIN' ? 'info' : 'neutral'}>
-                        {s.role.replace('_', ' ')}
+                        {roleLabel(s.role)}
                       </Badge>
                       {canManage &&
                         (s.account_status === 'active' ? (
@@ -131,7 +136,7 @@ export default function AdminStaffPage() {
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
                   <div>
                     <p className="font-medium text-ink-900">
-                      {i.full_name} <span className="text-xs text-ink-500">· {i.role}</span>
+                      {i.full_name} <span className="text-xs text-ink-500">· {roleLabel(i.role as UserRole)}</span>
                     </p>
                     <p className="text-xs text-ink-500">
                       {i.email} · sent {formatDate(i.created_at)}
@@ -142,7 +147,7 @@ export default function AdminStaffPage() {
                     <Badge size="sm" tone={statusTone[i.status]}>
                       {i.status}
                     </Badge>
-                    {i.status === 'pending' && (isSuper || i.role === 'TRAINER') && (
+                    {i.status === 'pending' && (isSuper || i.role === 'TRAINER' || i.role === 'REGISTRAR') && (
                       <>
                         <Button
                           size="sm"
@@ -194,7 +199,18 @@ export default function AdminStaffPage() {
             label="Role"
             required
             defaultValue="TRAINER"
-            options={isSuper ? [{ value: 'TRAINER', label: 'Trainer' }, { value: 'ADMIN', label: 'Administrator' }] : [{ value: 'TRAINER', label: 'Trainer' }]}
+            options={
+              isSuper
+                ? [
+                    { value: 'TRAINER', label: 'Trainer' },
+                    { value: 'REGISTRAR', label: 'Admissions & Finance' },
+                    { value: 'ADMIN', label: 'Administrator' },
+                  ]
+                : [
+                    { value: 'TRAINER', label: 'Trainer' },
+                    { value: 'REGISTRAR', label: 'Admissions & Finance' },
+                  ]
+            }
           />
           {error && <Alert tone="danger">{error}</Alert>}
           <div className="flex justify-end gap-2">

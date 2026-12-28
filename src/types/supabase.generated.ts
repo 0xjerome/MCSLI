@@ -3905,7 +3905,7 @@ export type Database = {
         | "practical"
       ticket_category: "payment" | "course" | "technical" | "identity" | "other"
       ticket_status: "open" | "in_progress" | "resolved"
-      user_role: "STUDENT" | "TRAINER" | "ADMIN" | "SUPER_ADMIN"
+      user_role: "STUDENT" | "TRAINER" | "REGISTRAR" | "ADMIN" | "SUPER_ADMIN"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4078,7 +4078,7 @@ export const Constants = {
       ],
       ticket_category: ["payment", "course", "technical", "identity", "other"],
       ticket_status: ["open", "in_progress", "resolved"],
-      user_role: ["STUDENT", "TRAINER", "ADMIN", "SUPER_ADMIN"],
+      user_role: ["STUDENT", "TRAINER", "REGISTRAR", "ADMIN", "SUPER_ADMIN"],
     },
   },
 } as const

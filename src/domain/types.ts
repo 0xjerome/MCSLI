@@ -4,7 +4,7 @@
  * keep these unions in sync.
  */
 
-export const USER_ROLES = ['STUDENT', 'TRAINER', 'ADMIN', 'SUPER_ADMIN'] as const;
+export const USER_ROLES = ['STUDENT', 'TRAINER', 'REGISTRAR', 'ADMIN', 'SUPER_ADMIN'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export type AccountStatus = 'active' | 'suspended';

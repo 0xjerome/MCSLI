@@ -355,7 +355,7 @@ describe('staff invitations', () => {
     expect(await expectDenied(invite(admin, 'x.admin@example.test', 'ADMIN'))).toMatch(/only a super admin/);
     expect(await expectDenied(invite(trainer, 'x.trainer@example.test', 'TRAINER'))).toMatch(/not authorised/);
     expect(await expectDenied(invite(alice, 'x.trainer@example.test', 'TRAINER'))).toMatch(/not authorised/);
-    expect(await expectDenied(asUser(client, superAdmin, (q) => q(`select public.create_staff_invitation('x@example.test', 'X', 'SUPER_ADMIN')`)))).toMatch(/ADMIN or TRAINER/);
+    expect(await expectDenied(asUser(client, superAdmin, (q) => q(`select public.create_staff_invitation('x@example.test', 'X', 'SUPER_ADMIN')`)))).toMatch(/ADMIN, TRAINER or REGISTRAR/);
     const a = await invite(superAdmin, 'new.admin@example.test', 'ADMIN');
     expect(a.token).toMatch(/^[0-9a-f]{64}$/);
     const t = await invite(admin, 'new.trainer@example.test', 'TRAINER');

@@ -1,9 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { hasAtLeast, homeRouteFor, postLoginPath } from '@/domain/roles';
+import { canRoleAccessPath, hasAtLeast, homeRouteFor, postLoginPath } from '@/domain/roles';
 import { hasPaidCourseAccess, isAwaitingPayment } from '@/domain/access';
 import type { UserRole } from '@/domain/types';
-import { PageLoader, PermissionDenied, Alert, ErrorState } from '@/components/ui/Misc';
+import { PageLoader, Alert, ErrorState } from '@/components/ui/Misc';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { StaffMfaGate } from '@/features/auth/Mfa';
 import { useMyEnrollment } from '@/features/student/useEnrollment';
@@ -11,8 +11,8 @@ import { EnrollmentRequired } from '@/features/student/EnrollmentRequired';
 
 /**
  * Route guard. Redirects anonymous users to /login (remembering where they were going) and
- * shows a permission-denied screen to users whose role is insufficient. This is a UX layer only:
- * the database enforces authorisation regardless of what the client renders.
+ * sends a signed-in user whose role cannot open the area back to their own home. This is a UX
+ * layer only: the database enforces authorisation regardless of what the client renders.
  */
 export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exactRoles?: UserRole[] }) {
   const { session, profile, loading, configured, role, profileError, refreshProfile, signOut } = useAuth();
@@ -47,21 +47,29 @@ export function RequireAuth({ minRole, exactRoles }: { minRole?: UserRole; exact
     );
   }
   const ok = exactRoles ? exactRoles.includes(role!) : minRole ? hasAtLeast(role, minRole) : true;
-  if (!ok) {
-    return (
-      <div className="container-x py-16">
-        <PermissionDenied description={`This area is for ${exactRoles?.join(' / ') ?? minRole} accounts. Your home is ${homeRouteFor(role)}.`} />
-      </div>
-    );
-  }
+  if (!ok) return <Navigate to={homeRouteFor(role)} replace />;
   // Trainer and admin areas: two-factor challenge / enforced enrolment (the database enforces it too).
-  const staffArea = (exactRoles ?? []).includes('TRAINER') || minRole === 'ADMIN' || minRole === 'SUPER_ADMIN' || minRole === 'TRAINER';
+  const staffArea =
+    (exactRoles ?? []).some((r) => r === 'TRAINER' || r === 'REGISTRAR' || r === 'ADMIN' || r === 'SUPER_ADMIN') ||
+    minRole === 'ADMIN' ||
+    minRole === 'SUPER_ADMIN' ||
+    minRole === 'TRAINER';
   if (staffArea) {
     return (
       <StaffMfaGate>
         <Outlet />
       </StaffMfaGate>
     );
+  }
+  return <Outlet />;
+}
+
+/** Sends a signed-in user away from an admin screen their role cannot open. */
+export function RequireAdminPath() {
+  const { role } = useAuth();
+  const location = useLocation();
+  if (!canRoleAccessPath(role, location.pathname + location.search)) {
+    return <Navigate to={homeRouteFor(role)} replace />;
   }
   return <Outlet />;
 }

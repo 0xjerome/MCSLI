@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router-dom';
-import { RequireAuth, RedirectIfAuthed, RequirePaidAccess } from './guards';
+import { RequireAuth, RedirectIfAuthed, RequirePaidAccess, RequireAdminPath } from './guards';
 import { PublicLayout } from './layouts/PublicLayout';
 import { PageLoader } from '@/components/ui/Misc';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -160,42 +160,47 @@ export const router = createBrowserRouter([
       },
       // ---------------- Admin ----------------
       {
-        element: <RequireAuth minRole="ADMIN" />,
+        element: <RequireAuth exactRoles={['REGISTRAR', 'ADMIN', 'SUPER_ADMIN']} />,
         children: [
           {
-            element: (
-              <Suspense fallback={<PageLoader />}>
-                <AdminLayout />
-              </Suspense>
-            ),
+            element: <RequireAdminPath />,
             children: [
-              { path: '/admin', element: lazyPage(() => import('@/features/admin/AdminDashboardPage')) },
-              { path: '/admin/students', element: lazyPage(() => import('@/features/admin/AdminStudentsPage')) },
-              { path: '/admin/students/:userId', element: lazyPage(() => import('@/features/admin/AdminStudentDetailPage')) },
-              { path: '/admin/enrollments/:enrollmentId', element: lazyPage(() => import('@/features/staff/EnrollmentDetailPage')) },
-              { path: '/admin/staff', element: lazyPage(() => import('@/features/admin/AdminStaffPage')) },
-              { path: '/admin/trainers', element: lazyPage(() => import('@/features/admin/AdminTrainersPage')) },
-              { path: '/admin/courses', element: lazyPage(() => import('@/features/admin/AdminCoursesPage')) },
-              { path: '/admin/courses/:courseId', element: lazyPage(() => import('@/features/admin/AdminCourseEditorPage')) },
-              { path: '/admin/cohorts', element: lazyPage(() => import('@/features/admin/AdminCohortsPage')) },
-              { path: '/admin/cohorts/:cohortId', element: lazyPage(() => import('@/features/admin/AdminCohortDetailPage')) },
-              { path: '/admin/ai-training', element: lazyPage(() => import('@/features/admin/AdminAiTrainingPage')) },
-              { path: '/admin/enrollments', element: lazyPage(() => import('@/features/admin/AdminEnrollmentsPage')) },
-              { path: '/admin/identity', element: lazyPage(() => import('@/features/admin/AdminIdentityPage')) },
-              { path: '/admin/payments', element: lazyPage(() => import('@/features/admin/AdminPaymentsPage')) },
-              { path: '/admin/assessments', element: lazyPage(() => import('@/features/trainer/TrainerAssessmentsPage')) },
-              { path: '/admin/exams', element: lazyPage(() => import('@/features/staff/ExamsAdminPage')) },
-              { path: '/admin/exams/:examId', element: lazyPage(() => import('@/features/staff/ExamDetailPage')) },
-              { path: '/admin/certificates', element: lazyPage(() => import('@/features/admin/AdminCertificatesPage')) },
-              { path: '/admin/discussions', element: lazyPage(() => import('@/features/discussions/DiscussionsPage')) },
-              { path: '/admin/discussions/:threadId', element: lazyPage(() => import('@/features/discussions/ThreadPage')) },
-              { path: '/admin/support', element: lazyPage(() => import('@/features/admin/AdminSupportPage')) },
-              { path: '/admin/support/:ticketId', element: lazyPage(() => import('@/features/support/TicketPage')) },
-              { path: '/admin/content', element: lazyPage(() => import('@/features/admin/AdminContentPage')) },
-              { path: '/admin/settings', element: lazyPage(() => import('@/features/admin/AdminSettingsPage')) },
-              { path: '/admin/audit', element: lazyPage(() => import('@/features/admin/AdminAuditPage')) },
-              { path: '/admin/notifications', element: lazyPage(() => import('@/features/notifications/NotificationsPage')) },
-              { path: '/admin/profile', element: lazyPage(() => import('@/features/student/ProfilePage')) },
+              {
+                element: (
+                  <Suspense fallback={<PageLoader />}>
+                    <AdminLayout />
+                  </Suspense>
+                ),
+                children: [
+                  { path: '/admin', element: lazyPage(() => import('@/features/admin/AdminDashboardPage')) },
+                  { path: '/admin/students', element: lazyPage(() => import('@/features/admin/AdminStudentsPage')) },
+                  { path: '/admin/students/:userId', element: lazyPage(() => import('@/features/admin/AdminStudentDetailPage')) },
+                  { path: '/admin/enrollments/:enrollmentId', element: lazyPage(() => import('@/features/staff/EnrollmentDetailPage')) },
+                  { path: '/admin/staff', element: lazyPage(() => import('@/features/admin/AdminStaffPage')) },
+                  { path: '/admin/trainers', element: lazyPage(() => import('@/features/admin/AdminTrainersPage')) },
+                  { path: '/admin/courses', element: lazyPage(() => import('@/features/admin/AdminCoursesPage')) },
+                  { path: '/admin/courses/:courseId', element: lazyPage(() => import('@/features/admin/AdminCourseEditorPage')) },
+                  { path: '/admin/cohorts', element: lazyPage(() => import('@/features/admin/AdminCohortsPage')) },
+                  { path: '/admin/cohorts/:cohortId', element: lazyPage(() => import('@/features/admin/AdminCohortDetailPage')) },
+                  { path: '/admin/ai-training', element: lazyPage(() => import('@/features/admin/AdminAiTrainingPage')) },
+                  { path: '/admin/enrollments', element: lazyPage(() => import('@/features/admin/AdminEnrollmentsPage')) },
+                  { path: '/admin/identity', element: lazyPage(() => import('@/features/admin/AdminIdentityPage')) },
+                  { path: '/admin/payments', element: lazyPage(() => import('@/features/admin/AdminPaymentsPage')) },
+                  { path: '/admin/assessments', element: lazyPage(() => import('@/features/trainer/TrainerAssessmentsPage')) },
+                  { path: '/admin/exams', element: lazyPage(() => import('@/features/staff/ExamsAdminPage')) },
+                  { path: '/admin/exams/:examId', element: lazyPage(() => import('@/features/staff/ExamDetailPage')) },
+                  { path: '/admin/certificates', element: lazyPage(() => import('@/features/admin/AdminCertificatesPage')) },
+                  { path: '/admin/discussions', element: lazyPage(() => import('@/features/discussions/DiscussionsPage')) },
+                  { path: '/admin/discussions/:threadId', element: lazyPage(() => import('@/features/discussions/ThreadPage')) },
+                  { path: '/admin/support', element: lazyPage(() => import('@/features/admin/AdminSupportPage')) },
+                  { path: '/admin/support/:ticketId', element: lazyPage(() => import('@/features/support/TicketPage')) },
+                  { path: '/admin/content', element: lazyPage(() => import('@/features/admin/AdminContentPage')) },
+                  { path: '/admin/settings', element: lazyPage(() => import('@/features/admin/AdminSettingsPage')) },
+                  { path: '/admin/audit', element: lazyPage(() => import('@/features/admin/AdminAuditPage')) },
+                  { path: '/admin/notifications', element: lazyPage(() => import('@/features/notifications/NotificationsPage')) },
+                  { path: '/admin/profile', element: lazyPage(() => import('@/features/student/ProfilePage')) },
+                ],
+              },
             ],
           },
         ],

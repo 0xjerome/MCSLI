@@ -17,22 +17,26 @@ import { useToast } from '@/components/ui/Toast';
 import { formatDateTime, relativeTime } from '@/lib/utils';
 import type { SupportTicket, ContactMessage } from '@/types/database';
 import type { TicketStatus } from '@/domain/types';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { isAdmin } from '@/domain/roles';
 
 export default function AdminSupportPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { role } = useAuth();
+  const admin = isAdmin(role);
   const [tab, setTab] = useState<'tickets' | 'messages' | 'reports'>('tickets');
   const [status, setStatus] = useState<TicketStatus | ''>('open');
   const tickets = useQuery({ queryKey: ['tickets', status], queryFn: () => listTickets({ status: status || undefined }) });
   const messages = useQuery({ queryKey: ['contact-messages'], queryFn: () => listContactMessages() });
-  const reports = useQuery({ queryKey: ['reports'], queryFn: listReports });
+  const reports = useQuery({ queryKey: ['reports'], queryFn: listReports, enabled: admin });
   usePageMeta({ title: 'Support', noIndex: true });
   if (tickets.isError) return <ErrorState onRetry={() => tickets.refetch()} />;
 
   return (
     <>
-      <PageHeader eyebrow="Support" title="Support & inbox" description="Student support requests, website contact messages and discussion reports." />
-      <Tabs aria-label="Support sections" value={tab} onChange={setTab} className="mb-4" tabs={[{ id: 'tickets', label: 'Support tickets', count: tickets.data?.length }, { id: 'messages', label: 'Website messages', count: (messages.data ?? []).filter((m) => m.status === 'new').length }, { id: 'reports', label: 'Reports', count: reports.data?.length }]} />
+      <PageHeader eyebrow="Support" title="Support & inbox" description={admin ? 'Student support requests, website contact messages and discussion reports.' : 'Student support requests and website contact messages.'} />
+      <Tabs aria-label="Support sections" value={tab} onChange={setTab} className="mb-4" tabs={admin ? [{ id: 'tickets', label: 'Support tickets', count: tickets.data?.length }, { id: 'messages', label: 'Website messages', count: (messages.data ?? []).filter((m) => m.status === 'new').length }, { id: 'reports', label: 'Reports', count: reports.data?.length }] : [{ id: 'tickets', label: 'Support tickets', count: tickets.data?.length }, { id: 'messages', label: 'Website messages', count: (messages.data ?? []).filter((m) => m.status === 'new').length }]} />
       <TabPanel id="tickets" value={tab}>
         <div className="mb-3 flex gap-2">
           {(['open', 'in_progress', 'resolved', ''] as const).map((s) => (
@@ -95,6 +99,7 @@ export default function AdminSupportPage() {
           </ul>
         )}
       </TabPanel>
+      {admin && (
       <TabPanel id="reports" value={tab}>
         {reports.isLoading ? (
           <Skeleton lines={3} />
@@ -120,6 +125,7 @@ export default function AdminSupportPage() {
           </ul>
         )}
       </TabPanel>
+      )}
     </>
   );
 }

@@ -111,7 +111,7 @@ export default function AcceptInvitePage() {
       ) : done ? (
         <div className="mt-4 space-y-4">
           <Alert tone="success" title="You're all set">
-            {done.role ? `Your ${done.role === 'ADMIN' ? 'administrator' : 'trainer'} account is active.` : 'Your password has been saved.'} For your security, set up two-factor authentication from your profile.
+            {done.role ? `Your ${done.role === 'ADMIN' ? 'administrator' : done.role === 'REGISTRAR' ? 'admissions & finance' : 'trainer'} account is active.` : 'Your password has been saved.'} For your security, set up two-factor authentication from your profile.
           </Alert>
           <Button onClick={() => navigate(homeRouteFor(done.role ?? null), { replace: true })}>Continue</Button>
         </div>
